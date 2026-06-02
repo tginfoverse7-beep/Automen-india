@@ -23,8 +23,15 @@ export default function Navbar() {
         <div className="flex justify-between h-20 items-center">
           {/* Logo */}
           <div className="flex-shrink-0 flex items-center">
-            <Link to="/" className="text-2xl font-bold tracking-tight text-gray-900" onClick={closeMenu}>
-              AUTOMEN <span className="text-yellow-500">INDIA</span>
+            <Link to="/" className="flex items-center text-[28px] font-black tracking-tight text-gray-900" onClick={closeMenu}>
+              <svg width="44" height="24" viewBox="0 0 44 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="mr-2 mt-1">
+                <g transform="skewX(-20)">
+                  <rect x="10" y="0" width="30" height="6" fill="#FFC000"/>
+                  <rect x="10" y="9" width="30" height="6" fill="#FFC000"/>
+                  <rect x="10" y="18" width="30" height="6" fill="#FFC000"/>
+                </g>
+              </svg>
+              Automen
             </Link>
           </div>
 

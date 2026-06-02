@@ -108,7 +108,7 @@ export default function About() {
           <h2 className="text-3xl md:text-5xl font-bold mb-6">Experience Premium Car Care</h2>
           <p className="text-xl text-gray-300 mb-10">Your luxury vehicle deserves the best hands. Talk to our experts today.</p>
           <Link 
-            to="/book" 
+            to="/contact" 
             className="inline-block bg-yellow-500 text-black px-10 py-4 rounded-md font-bold text-lg hover:bg-yellow-400 transition-colors shadow-lg"
           >
             Reach Out To Us

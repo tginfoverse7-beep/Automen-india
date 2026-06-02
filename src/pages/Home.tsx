@@ -1,8 +1,88 @@
-import { motion } from 'motion/react';
-import { ShieldCheck, Clock, Wrench, MapPin, Star, ArrowRight } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { ShieldCheck, Clock, Wrench, MapPin, Star, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import regeneratedImg1780383842783 from '../assets/images/regenerated_image_1780383842783.png';
+import regeneratedImg1780388768452 from '../assets/images/regenerated_image_1780388768452.png';
+import acRepairImg1780389310610 from '../assets/images/ac_repair_mechanic_1780389310610.png';
+
+const carouselSlides = [
+  {
+    title: 'Door Step Maintenance',
+    desc: 'Professional servicing at your home or office. We bring the expertise, genuine parts, and premium care directly to you, saving your valuable time.',
+    image: regeneratedImg1780383842783,
+  },
+  {
+    title: 'Major Repair & Engine Rebuilds',
+    desc: 'Expert diagnostics and complete engine restoration. Our certified mechanics handle complex overhauls to bring your luxury vehicle back to peak performance.',
+    image: regeneratedImg1780388768452,
+  },
+  {
+    title: 'AC Repair',
+    desc: 'Fast cooling system inspection and repair. Keep your cabin comfortable with our comprehensive luxury car AC diagnostics and gas top-up services.',
+    image: acRepairImg1780389310610,
+  },
+  {
+    title: 'Premium Detailing',
+    desc: 'Interior and exterior detailing for showroom-like shine. Deep cleaning, leather care, and polishing to restore your car\'s pristine beauty.',
+    image: 'https://images.unsplash.com/photo-1601362840469-51e4d8d58785?q=80&w=2940&auto=format&fit=crop',
+  },
+  {
+    title: 'Body Shop',
+    desc: 'Dent, paint and accident repair services. Precision dent removal with exact color-matching paint using OEM-grade technology.',
+    image: 'https://images.unsplash.com/photo-1553440569-bcc63803a83d?q=80&w=2825&auto=format&fit=crop',
+  },
+  {
+    title: 'Insurance Claim',
+    desc: 'Hassle-free insurance assistance and claim processing. We handle the paperwork and coordinate with major providers for cashless repairs.',
+    image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?q=80&w=2940&auto=format&fit=crop',
+  }
+];
 
 export default function Home() {
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [touchEnd, setTouchEnd] = useState<number | null>(null);
+
+  const minSwipeDistance = 50;
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    setTouchEnd(null);
+    setTouchStart(e.targetTouches[0].clientX);
+  };
+
+  const onTouchMove = (e: React.TouchEvent) => setTouchEnd(e.targetTouches[0].clientX);
+
+  const onTouchEnd = () => {
+    if (!touchStart || !touchEnd) return;
+    const distance = touchStart - touchEnd;
+    const isLeftSwipe = distance > minSwipeDistance;
+    const isRightSwipe = distance < -minSwipeDistance;
+    if (isLeftSwipe || isRightSwipe) {
+      if (isLeftSwipe) {
+        nextSlide();
+      } else {
+        prevSlide();
+      }
+    }
+  };
+
+  const nextSlide = () => {
+    setCurrentSlide((prev) => (prev === carouselSlides.length - 1 ? 0 : prev + 1));
+  };
+
+  const prevSlide = () => {
+    setCurrentSlide((prev) => (prev === 0 ? carouselSlides.length - 1 : prev - 1));
+  };
+
+  useEffect(() => {
+    if (isHovered) return;
+    const timer = setInterval(() => {
+      nextSlide();
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [isHovered, currentSlide]);
   const steps = [
     { num: '01', title: 'Select Service', desc: 'Choose from our premium repair or detailing options.' },
     { num: '02', title: 'Share Details', desc: 'Provide your car brand, model, and location.' },
@@ -56,22 +136,14 @@ export default function Home() {
               </a>
             </div>
 
-            <div className="mt-12 grid grid-cols-2 md:grid-cols-4 gap-6 border-t border-white/10 pt-8">
+            <div className="mt-12 grid grid-cols-2 gap-6 border-t border-white/10 pt-8">
               <div>
                 <p className="text-3xl font-bold text-yellow-500">50K+</p>
                 <p className="text-sm text-gray-400 mt-1">Cars Serviced</p>
               </div>
               <div>
-                <p className="text-3xl font-bold text-yellow-500">90</p>
-                <p className="text-sm text-gray-400 mt-1">Min Promise</p>
-              </div>
-              <div>
                 <p className="text-3xl font-bold text-yellow-500">OEM</p>
                 <p className="text-sm text-gray-400 mt-1">Grade Tools</p>
-              </div>
-              <div>
-                <p className="text-3xl font-bold text-yellow-500">Live</p>
-                <p className="text-sm text-gray-400 mt-1">Tracking</p>
               </div>
             </div>
           </motion.div>
@@ -119,43 +191,105 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Why Choose Us */}
-      <section className="py-24 bg-white">
+      {/* Services Carousel */}
+      <section 
+        className="py-24 bg-white overflow-hidden"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
+          <div className="flex flex-col md:flex-row md:justify-between md:items-end mb-12">
             <div>
-              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-6">Why Automen India?</h2>
-              <p className="text-gray-600 text-lg mb-8 leading-relaxed">
-                We bridge the gap between expensive authorized service centers and unreliable local workshops. You get premium quality, transparency, and expert care.
-              </p>
-              
-              <div className="space-y-6">
-                {[
-                  { title: 'Luxury Car Specialists', desc: 'Our technicians are factory-trained for European and premium brands.' },
-                  { title: 'Genuine OEM Parts', desc: 'We only use 100% genuine parts with a standard warranty.' },
-                  { title: 'Transparent Pricing', desc: 'Upfront estimates. No hidden charges. Ever.' },
-                ].map((item, i) => (
-                  <div key={i} className="flex">
-                    <div className="flex-shrink-0 mt-1">
-                      <ShieldCheck className="w-6 h-6 text-yellow-500" />
-                    </div>
-                    <div className="ml-4">
-                      <h4 className="text-lg font-bold text-gray-900">{item.title}</h4>
-                      <p className="mt-1 text-gray-600">{item.desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Our Premium <span className="text-yellow-500">Expertise</span></h2>
+              <p className="text-gray-600 text-lg">Comprehensive care for your luxury vehicle.</p>
             </div>
-            <div className="relative">
-              <div className="absolute inset-0 bg-yellow-500 translate-x-4 translate-y-4 rounded-xl -z-10"></div>
-              <img 
-                src="https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?q=80&w=2874&auto=format&fit=crop" 
-                alt="Expert mechanics working on a luxury car" 
-                className="rounded-xl w-full object-cover shadow-lg h-[500px]"
-              />
+            
+            {/* Arrows */}
+            <div className="hidden md:flex space-x-3 mt-6 md:mt-0">
+              <button onClick={prevSlide} className="w-12 h-12 rounded-full border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-yellow-500 hover:text-black hover:border-yellow-500 transition-colors">
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+              <button onClick={nextSlide} className="w-12 h-12 rounded-full border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-yellow-500 hover:text-black hover:border-yellow-500 transition-colors">
+                <ChevronRight className="w-6 h-6" />
+              </button>
             </div>
           </div>
+
+          <div 
+            className="relative overflow-hidden rounded-2xl bg-gray-50 border border-gray-100"
+            onTouchStart={onTouchStart}
+            onTouchMove={onTouchMove}
+            onTouchEnd={onTouchEnd}
+          >
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentSlide}
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                transition={{ duration: 0.5, ease: "easeInOut" }}
+                className="grid lg:grid-cols-2 lg:gap-0"
+              >
+                <div className="p-8 md:p-12 lg:p-16 flex flex-col justify-center">
+                  <span className="text-yellow-500 font-bold tracking-widest text-sm uppercase mb-4 block">Service {String(currentSlide + 1).padStart(2, '0')}</span>
+                  <h3 className="text-3xl md:text-4xl font-bold text-gray-900 mb-6">{carouselSlides[currentSlide].title}</h3>
+                  <p className="text-lg text-gray-600 mb-10 leading-relaxed">
+                    {carouselSlides[currentSlide].desc}
+                  </p>
+                  
+                  <div className="flex flex-wrap gap-4">
+                    <Link 
+                      to="/book" 
+                      className="bg-yellow-500 text-black px-8 py-3.5 rounded-md font-bold hover:bg-yellow-400 transition-colors shadow-sm text-center"
+                    >
+                      Book Service
+                    </Link>
+                    <Link 
+                      to="/services" 
+                      className="bg-white text-gray-900 border border-gray-200 px-8 py-3.5 rounded-md font-bold hover:bg-gray-50 transition-colors text-center"
+                    >
+                      Explore Service
+                    </Link>
+                  </div>
+                </div>
+                
+                <div className="relative h-64 md:h-96 lg:h-[500px] overflow-hidden">
+                  <div className="absolute inset-0 bg-yellow-500/10 z-10 transition-colors duration-300"></div>
+                  <img 
+                    src={carouselSlides[currentSlide].image} 
+                    alt={carouselSlides[currentSlide].title} 
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </motion.div>
+            </AnimatePresence>
+            
+            {/* Mobile Arrows inside image/container */}
+            <div className="absolute top-1/2 -translate-y-1/2 left-4 right-4 flex justify-between md:hidden z-20 pointer-events-none">
+              <button onClick={prevSlide} className="w-10 h-10 rounded-full bg-white/80 backdrop-blur-sm pointer-events-auto flex items-center justify-center text-gray-900 shadow-lg">
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+              <button onClick={nextSlide} className="w-10 h-10 rounded-full bg-white/80 backdrop-blur-sm pointer-events-auto flex items-center justify-center text-gray-900 shadow-lg">
+                <ChevronRight className="w-6 h-6" />
+              </button>
+            </div>
+            
+          </div>
+          
+          {/* Pagination Dots */}
+          <div className="flex justify-center mt-8 space-x-2">
+            {carouselSlides.map((_, i) => (
+              <button 
+                key={i}
+                onClick={() => setCurrentSlide(i)}
+                className={`transition-all duration-300 rounded-full h-2.5 ${
+                  currentSlide === i ? 'w-10 bg-yellow-500' : 'w-2.5 bg-gray-300 hover:bg-gray-400'
+                }`}
+                aria-label={`Go to slide ${i + 1}`}
+              />
+            ))}
+          </div>
+
         </div>
       </section>
 
