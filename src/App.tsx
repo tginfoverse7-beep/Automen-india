@@ -13,6 +13,7 @@ import Contact from './pages/Contact';
 import Blogs from './pages/Blogs';
 import BlogPost from './pages/BlogPost';
 import Booking from './pages/Booking';
+import { StoreProvider } from './context/StoreContext';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -26,19 +27,21 @@ function ScrollToTop() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <ScrollToTop />
-      <Layout>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/services" element={<Services />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/blogs" element={<Blogs />} />
-          <Route path="/blogs/:id" element={<BlogPost />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/book" element={<Booking />} />
-        </Routes>
-      </Layout>
-    </BrowserRouter>
+    <StoreProvider>
+      <BrowserRouter>
+        <ScrollToTop />
+        <Layout>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/services" element={<Services />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/blogs" element={<Blogs />} />
+            <Route path="/blogs/:id" element={<BlogPost />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/book" element={<Booking />} />
+          </Routes>
+        </Layout>
+      </BrowserRouter>
+    </StoreProvider>
   );
 }

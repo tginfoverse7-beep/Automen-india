@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Phone } from 'lucide-react';
+import { Menu, X, Phone, MapPin, ChevronDown } from 'lucide-react';
+import { useStore } from '../context/StoreContext';
+
+const locations = ['Delhi NCR', 'Noida', 'Gurugram', 'Faridabad', 'Ghaziabad'];
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const location = useLocation();
+  const [isLocOpen, setIsLocOpen] = useState(false);
+  const locationPath = useLocation();
+  const { location, setLocation } = useStore();
 
   const navLinks = [
     { name: 'Home', path: '/' },
@@ -21,9 +26,9 @@ export default function Navbar() {
     <nav className="bg-white/95 backdrop-blur-md fixed w-full z-50 top-0 left-0 border-b border-gray-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-20 items-center">
-          {/* Logo */}
-          <div className="flex-shrink-0 flex items-center">
-            <Link to="/" className="flex items-center text-[28px] font-black tracking-tight text-gray-900" onClick={closeMenu}>
+          {/* Logo & Location */}
+          <div className="flex flex-shrink-0 items-center">
+            <Link to="/" className="flex items-center text-[28px] font-black tracking-tight text-gray-900 mr-4 md:mr-8" onClick={closeMenu}>
               <svg width="44" height="24" viewBox="0 0 44 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="mr-2 mt-1">
                 <g transform="skewX(-20)">
                   <rect x="10" y="0" width="30" height="6" fill="#FFC000"/>
@@ -33,16 +38,45 @@ export default function Navbar() {
               </svg>
               Automen
             </Link>
+            
+            {/* Location Selector */}
+            <div className="relative">
+              <button 
+                onClick={() => setIsLocOpen(!isLocOpen)}
+                className="flex items-center space-x-1 hover:bg-gray-50 px-2 py-1.5 rounded-md transition-colors border border-gray-100"
+              >
+                <MapPin className="w-4 h-4 text-yellow-500" />
+                <span className="text-sm font-semibold text-gray-900 hidden sm:block">{location}</span>
+                <span className="text-sm font-semibold text-gray-900 sm:hidden">
+                  {location.split(' ')[0]}
+                </span>
+                <ChevronDown className="w-4 h-4 text-gray-500" />
+              </button>
+              
+              {isLocOpen && (
+                <div className="absolute top-12 left-0 w-40 bg-white border border-gray-100 shadow-lg rounded-xl py-2 z-50">
+                  {locations.map((loc) => (
+                    <button
+                      key={loc}
+                      onClick={() => { setLocation(loc); setIsLocOpen(false); }}
+                      className={`w-full text-left px-4 py-2 text-sm transition-colors ${location === loc ? 'bg-yellow-50 text-yellow-600 font-semibold' : 'text-gray-700 hover:bg-gray-50'}`}
+                    >
+                      {loc}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Desktop Menu */}
-          <div className="hidden md:flex space-x-8">
+          <div className="hidden lg:flex space-x-8">
             {navLinks.map((link) => (
               <Link
                 key={link.name}
                 to={link.path}
                 className={`text-sm font-medium transition-colors hover:text-yellow-500 ${
-                  location.pathname === link.path ? 'text-yellow-500' : 'text-gray-900'
+                  locationPath.pathname === link.path ? 'text-yellow-500' : 'text-gray-900'
                 }`}
               >
                 {link.name}
@@ -51,24 +85,24 @@ export default function Navbar() {
           </div>
 
           {/* Desktop Right */}
-          <div className="hidden md:flex items-center space-x-6">
+          <div className="hidden lg:flex items-center space-x-6">
             <a href="tel:+919876543210" className="flex items-center text-sm font-bold text-gray-900 hover:text-yellow-500 transition-colors">
               <Phone className="w-4 h-4 mr-2" />
               +91 98765 43210
             </a>
             <Link 
               to="/book" 
-              className="bg-yellow-500 text-black px-6 py-2.5 rounded-md font-bold text-sm hover:bg-yellow-400 transition-colors"
+              className="bg-yellow-500 text-black px-6 py-2.5 rounded-md font-bold text-sm hover:bg-yellow-400 transition-colors shadow-sm"
             >
               Book Service
             </Link>
           </div>
 
           {/* Mobile menu button */}
-          <div className="flex items-center md:hidden">
+          <div className="flex items-center lg:hidden ml-auto">
             <button
               onClick={toggleMenu}
-              className="text-gray-900 hover:text-yellow-500 focus:outline-none"
+              className="text-gray-900 hover:text-yellow-500 focus:outline-none p-2"
             >
               {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </button>
@@ -78,7 +112,7 @@ export default function Navbar() {
 
       {/* Mobile Menu */}
       {isOpen && (
-        <div className="md:hidden bg-white border-b border-gray-100 shadow-lg">
+        <div className="lg:hidden bg-white border-b border-gray-100 shadow-lg">
           <div className="px-4 pt-2 pb-6 space-y-1">
             {navLinks.map((link) => (
               <Link

@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'motion/react';
-import { ShieldCheck, Clock, Wrench, MapPin, Star, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ShieldCheck, Clock, Wrench, MapPin, Star, ArrowRight, ChevronLeft, ChevronRight, ClipboardCheck, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import regeneratedImg1780383842783 from '../assets/images/regenerated_image_1780383842783.png';
 import regeneratedImg1780388768452 from '../assets/images/regenerated_image_1780388768452.png';
 import acRepairImg1780389310610 from '../assets/images/ac_repair_mechanic_1780389310610.png';
@@ -147,6 +147,50 @@ export default function Home() {
               </div>
             </div>
           </motion.div>
+        </div>
+      </section>
+
+      {/* Quick Action CTAs & Trust Strip */}
+      <section className="relative z-10 mx-4 sm:mx-6 lg:mx-auto max-w-6xl -mt-20 sm:-mt-24 mb-16">
+        <div className="bg-white rounded-[24px] shadow-xl p-5 md:p-8 lg:p-10 border border-gray-100">
+          {/* Action Buttons */}
+          <div className="grid grid-cols-2 gap-3 md:gap-8 max-w-4xl mx-auto mb-8">
+            <Link 
+              to="/book" 
+              className="group flex flex-col sm:flex-row items-center justify-center bg-yellow-500 hover:bg-yellow-400 text-black p-4 md:py-6 rounded-[16px] md:rounded-[20px] font-bold text-sm sm:text-lg md:text-xl transition-all duration-300 shadow-sm hover:shadow-md text-center"
+            >
+              <Wrench className="w-6 h-6 md:w-7 md:h-7 mb-2 sm:mb-0 sm:mr-3 text-black group-hover:scale-110 transition-transform" />
+              <span>Book Service</span>
+            </Link>
+            
+            <Link 
+              to="/book" 
+              className="group flex flex-col sm:flex-row items-center justify-center bg-white hover:bg-gray-50 border-2 border-black text-black p-4 md:py-6 rounded-[16px] md:rounded-[20px] font-bold text-sm sm:text-lg md:text-xl transition-all duration-300 shadow-sm hover:shadow-md text-center"
+            >
+              <ClipboardCheck className="w-6 h-6 md:w-7 md:h-7 mb-2 sm:mb-0 sm:mr-3 text-black group-hover:scale-110 transition-transform" />
+              <span>Book Inspection</span>
+            </Link>
+          </div>
+
+          {/* Trust Strip */}
+          <div className="flex flex-wrap justify-center items-center gap-x-5 gap-y-3 text-xs md:text-sm lg:text-base font-semibold text-gray-700 max-w-5xl mx-auto border-t border-gray-100 pt-6">
+            <div className="flex items-center">
+              <CheckCircle2 className="w-4 h-4 md:w-5 md:h-5 text-yellow-500 mr-2" />
+              50,000+ Cars Serviced
+            </div>
+            <div className="flex items-center">
+              <CheckCircle2 className="w-4 h-4 md:w-5 md:h-5 text-yellow-500 mr-2" />
+              OEM Grade Tools
+            </div>
+            <div className="flex items-center">
+              <CheckCircle2 className="w-4 h-4 md:w-5 md:h-5 text-yellow-500 mr-2" />
+              Expert Technicians
+            </div>
+            <div className="flex items-center">
+              <CheckCircle2 className="w-4 h-4 md:w-5 md:h-5 text-yellow-500 mr-2" />
+              Delhi NCR Coverage
+            </div>
+          </div>
         </div>
       </section>
 

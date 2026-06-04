@@ -1,23 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { 
-  MapPin, Settings, Zap, Sparkles, Wrench, ShieldAlert, 
-  Search, Droplets, BadgeCheck, CheckCircle, ArrowLeft, ArrowRight,
-  Phone, MessageCircle, FileText, Calendar, Clock, Car, User
+  CheckCircle, ArrowLeft, ArrowRight,
+  Phone, MessageCircle, FileText, Calendar, Clock, Car, User, MapPin, ShoppingCart, Info, Minus, Plus, X
 } from 'lucide-react';
-
-const services = [
-  { id: 'doorstep', title: 'Door Step Maintenance', duration: '60–90 mins', icon: <MapPin /> },
-  { id: 'engine', title: 'Major Repair & Engine Rebuilds', duration: '2–10 days', icon: <Settings /> },
-  { id: 'ac', title: 'AC Repair', duration: '2–6 hours', icon: <Zap /> },
-  { id: 'detailing', title: 'Premium Detailing', duration: '1–3 days', icon: <Sparkles /> },
-  { id: 'bodyshop', title: 'Body Shop', duration: '3–14 days', icon: <Wrench /> },
-  { id: 'insurance', title: 'Insurance Claim', duration: 'Varies', icon: <ShieldAlert /> },
-  { id: 'checkup', title: 'General Check-up', duration: '1-2 hours', icon: <Search /> },
-  { id: 'ceramic', title: 'Ceramic Coating', duration: '2 days', icon: <Droplets /> },
-  { id: 'ppf', title: 'Paint Protection Film (PPF)', duration: '3 days', icon: <BadgeCheck /> },
-];
+import { useStore } from '../context/StoreContext';
 
 const brands = ['BMW', 'Audi', 'Mercedes', 'Jaguar', 'Volvo', 'Porsche', 'Bentley', 'Other'];
 
@@ -29,85 +17,105 @@ const timeSlots = [
 ];
 
 export default function Booking() {
+  const { cart, cartTotal, location: storeLocation, updateQuantity, removeFromCart, clearCart } = useStore();
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
-    service: '',
     brand: '',
     model: '',
     name: '',
     phone: '',
-    location: '',
+    city: '',
+    address: '',
+    landmark: '',
+    pincode: '',
     date: '',
     timeSlot: '',
   });
+
+  useEffect(() => {
+    if (storeLocation && !formData.city) {
+      setFormData(prev => ({ ...prev, city: storeLocation }));
+    }
+  }, [storeLocation, formData.city]);
 
   const updateFormData = (key: string, value: string) => {
     setFormData(prev => ({ ...prev, [key]: value }));
   };
 
-  const nextStep = () => setStep(prev => Math.min(prev + 1, 6));
+  const nextStep = () => setStep(prev => Math.min(prev + 1, 7));
   const prevStep = () => setStep(prev => Math.max(prev - 1, 1));
 
   const isStepValid = () => {
     switch (step) {
-      case 1: return formData.service !== '';
-      case 2: return formData.brand !== '' && formData.model !== '';
-      case 3: return formData.name !== '' && formData.phone !== '' && formData.location !== '';
-      case 4: return formData.date !== '' && formData.timeSlot !== '';
+      case 1: return cart.length > 0;
+      case 2: return formData.brand !== '';
+      case 3: return formData.model !== '';
+      case 4: return formData.name !== '' && formData.phone !== '';
+      case 5: return formData.city !== '' && formData.address.trim() !== '' && /^\d{6}$/.test(formData.pincode);
+      case 6: return formData.date !== '' && formData.timeSlot !== '';
       default: return true;
     }
-  };
-
-  const handleServiceSelect = (title: string) => {
-    updateFormData('service', title);
   };
 
   const submitBooking = () => {
     // Simulate API call
     setTimeout(() => {
-      setStep(6); // Success step
+      setStep(7); // Success step
+      clearCart();
     }, 500);
   };
 
+  const formatPrice = (price: number) => {
+    return price === 0 ? 'Free' : `₹${price.toLocaleString()}`;
+  };
+
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col py-12">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 w-full flex-grow flex flex-col">
+    <div className="min-h-screen bg-gray-50 flex flex-col py-12 pb-32">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 w-full flex-grow flex flex-col">
         
-        {/* Progress Tracker based on current step */}
-        {step < 6 && (
-          <div className="mb-8">
-            <div className="flex justify-between items-center relative">
+        {/* Progress Tracker */}
+        {step < 7 && (
+          <div className="mb-10 mt-6 hidden sm:block">
+            <div className="flex justify-between items-center relative px-2">
               <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 bg-gray-200 rounded-full"></div>
               <div 
                 className="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-yellow-500 rounded-full transition-all duration-500"
-                style={{ width: `${(step - 1) * 25}%` }}
+                style={{ width: `${(step - 1) * (100 / 5)}%` }}
               ></div>
               
-              {[1, 2, 3, 4, 5].map((s) => (
+              {[1, 2, 3, 4, 5, 6].map((s) => (
                 <div 
                   key={s} 
-                  className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm border-2 transition-colors duration-300 ${
+                  className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs border-2 transition-colors duration-300 ${
                     s < step ? 'bg-yellow-500 border-yellow-500 text-black' : 
-                    s === step ? 'bg-white border-yellow-500 text-yellow-600 shadow-md' : 
+                    s === step ? 'bg-white border-yellow-500 text-yellow-600 shadow-md ring-4 ring-yellow-50' : 
                     'bg-white border-gray-200 text-gray-400'
                   }`}
                 >
-                  {s < step ? <CheckCircle className="w-5 h-5" /> : s}
+                  {s < step ? <CheckCircle className="w-4 h-4" /> : s}
                 </div>
               ))}
             </div>
             
-            <div className="flex justify-between items-center mt-3">
-              <span className="text-xs font-semibold text-gray-900 w-16 text-center">Service</span>
-              <span className="text-xs font-semibold text-gray-500 w-16 text-center mr-1">Car Details</span>
-              <span className="text-xs font-semibold text-gray-500 w-16 text-center">Contact</span>
-              <span className="text-xs font-semibold text-gray-500 w-16 text-center mr-1">Schedule</span>
-              <span className="text-xs font-semibold text-gray-500 w-16 text-center">Confirm</span>
+            <div className="flex justify-between items-center mt-3 text-[10px] md:text-xs font-semibold text-gray-500">
+              <span className={`w-12 text-center ml-1 ${step >= 1 ? 'text-gray-900' : ''}`}>Cart</span>
+              <span className={`w-12 text-center ml-2 ${step >= 2 ? 'text-gray-900' : ''}`}>Brand</span>
+              <span className={`w-12 text-center ml-1 ${step >= 3 ? 'text-gray-900' : ''}`}>Model</span>
+              <span className={`w-12 text-center mr-1 ${step >= 4 ? 'text-gray-900' : ''}`}>Contact</span>
+              <span className={`w-12 text-center mr-3 ${step >= 5 ? 'text-gray-900' : ''}`}>Location</span>
+              <span className={`w-12 text-center mr-1 ${step >= 6 ? 'text-gray-900' : ''}`}>Time</span>
             </div>
           </div>
         )}
 
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-10 mb-8">
+        {/* Mobile Step Indicator */}
+        {step < 7 && (
+          <div className="sm:hidden mb-6 flex items-center justify-center space-x-2 mt-4 text-sm font-semibold">
+             Step {step} of 6
+          </div>
+        )}
+
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-10 mb-8 min-h-[400px] flex flex-col justify-center">
           <AnimatePresence mode="wait">
             
             {step === 1 && (
@@ -118,34 +126,49 @@ export default function Booking() {
                 exit={{ opacity: 0, x: -20 }}
                 className="w-full"
               >
-                <div className="text-center mb-10">
-                  <h2 className="text-3xl font-bold text-gray-900 mb-2">Select a Service</h2>
-                  <p className="text-gray-500">Choose the premium care your car needs.</p>
+                <div className="text-center mb-8">
+                  <h2 className="text-3xl font-bold text-gray-900 mb-2">Selected Services</h2>
+                  <p className="text-gray-500">Review your cart before selecting car details.</p>
                 </div>
                 
-                <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-2">
-                  {services.map((svc) => (
-                    <button
-                      key={svc.id}
-                      onClick={() => handleServiceSelect(svc.title)}
-                      className={`flex flex-col text-center items-center p-3 rounded-xl border transition-all duration-200 group ${
-                        formData.service === svc.title 
-                          ? 'border-yellow-500 ring-1 ring-yellow-500 bg-yellow-50' 
-                          : 'border-gray-200 hover:border-yellow-300 hover:shadow-md bg-white'
-                      }`}
-                    >
-                      <div className={`w-10 h-10 lg:w-10 lg:h-10 rounded-full flex items-center justify-center mb-2 transition-colors [&>svg]:w-5 [&>svg]:h-5 ${
-                        formData.service === svc.title ? 'bg-yellow-500 text-black' : 'bg-gray-100 text-gray-600 group-hover:bg-yellow-100 group-hover:text-yellow-600'
-                      }`}>
-                        {svc.icon}
+                {cart.length === 0 ? (
+                   <div className="text-center py-10">
+                     <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                       <ShoppingCart className="w-10 h-10 text-gray-400" />
+                     </div>
+                     <p className="text-gray-500 font-medium mb-6">Your cart is empty.</p>
+                     <Link to="/services" className="bg-yellow-500 text-black px-6 py-3 rounded-lg font-bold">Browse Services</Link>
+                   </div>
+                ) : (
+                  <div className="space-y-4 max-w-xl mx-auto">
+                    {cart.map((item) => (
+                      <div key={item.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-100 gap-4">
+                        <div className="flex-grow">
+                          <h4 className="font-bold text-gray-900">{item.name}</h4>
+                          <p className="text-sm text-yellow-600 font-semibold">{formatPrice(item.price)}</p>
+                        </div>
+                        <div className="flex items-center space-x-4 ml-auto">
+                          <div className="flex items-center bg-white rounded-lg p-1 border border-gray-200">
+                            <button onClick={() => updateQuantity(item.id, -1)} className="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-gray-100 rounded transition-all">
+                              <Minus className="w-4 h-4" />
+                            </button>
+                            <span className="w-8 text-center font-bold text-gray-900 text-sm">{item.quantity}</span>
+                            <button onClick={() => updateQuantity(item.id, 1)} className="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-gray-100 rounded transition-all">
+                              <Plus className="w-4 h-4" />
+                            </button>
+                          </div>
+                          <button onClick={() => removeFromCart(item.id)} className="text-gray-400 hover:text-red-500 p-1 bg-white rounded-lg border border-gray-200 h-10 w-10 flex items-center justify-center">
+                            <X className="w-5 h-5" />
+                          </button>
+                        </div>
                       </div>
-                      <h3 className="font-bold text-gray-900 text-sm mb-1 leading-tight">{svc.title}</h3>
-                      <p className="text-xs font-medium text-gray-500 flex items-center justify-center mt-auto">
-                        <Clock className="w-3 h-3 mr-1" /> {svc.duration}
-                      </p>
-                    </button>
-                  ))}
-                </div>
+                    ))}
+                    <div className="mt-6 pt-6 border-t border-gray-100 flex justify-between items-center px-2">
+                       <span className="font-semibold text-gray-600">Estimated Total:</span>
+                       <span className="text-2xl font-black text-gray-900">₹{cartTotal.toLocaleString()}</span>
+                    </div>
+                  </div>
+                )}
               </motion.div>
             )}
 
@@ -158,35 +181,24 @@ export default function Booking() {
                 className="w-full max-w-xl mx-auto"
               >
                 <div className="text-center mb-10">
-                  <h2 className="text-3xl font-bold text-gray-900 mb-2">Tell us about your car</h2>
-                  <p className="text-gray-500">Share your car details for accurate service matching.</p>
+                  <h2 className="text-3xl font-bold text-gray-900 mb-2">Select Car Brand</h2>
+                  <p className="text-gray-500">What brand is your vehicle?</p>
                 </div>
                 
-                <div className="space-y-6">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2 mt-4">Car Brand</label>
-                    <select 
-                      value={formData.brand}
-                      onChange={(e) => updateFormData('brand', e.target.value)}
-                      className="w-full px-4 py-3.5 rounded-lg bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:bg-white transition-colors"
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                  {brands.map(brand => (
+                    <button
+                      key={brand}
+                      onClick={() => { updateFormData('brand', brand); nextStep(); }}
+                      className={`p-4 rounded-xl border font-bold text-center transition-all ${
+                        formData.brand === brand 
+                          ? 'border-yellow-500 bg-yellow-50 text-yellow-800 ring-1 ring-yellow-500'
+                          : 'border-gray-200 hover:border-yellow-300 text-gray-700 hover:shadow-sm'
+                      }`}
                     >
-                      <option value="" disabled>Select brand</option>
-                      {brands.map(brand => (
-                        <option key={brand} value={brand}>{brand}</option>
-                      ))}
-                    </select>
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Car Model</label>
-                    <input 
-                      type="text" 
-                      value={formData.model}
-                      onChange={(e) => updateFormData('model', e.target.value)}
-                      placeholder="e.g. 520d Luxury Line"
-                      className="w-full px-4 py-3.5 rounded-lg bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:bg-white transition-colors"
-                    />
-                  </div>
+                      {brand}
+                    </button>
+                  ))}
                 </div>
               </motion.div>
             )}
@@ -200,43 +212,20 @@ export default function Booking() {
                 className="w-full max-w-xl mx-auto"
               >
                 <div className="text-center mb-10">
-                  <h2 className="text-3xl font-bold text-gray-900 mb-2">Your contact details</h2>
-                  <p className="text-gray-500">How can we reach you regarding your booking?</p>
+                  <h2 className="text-3xl font-bold text-gray-900 mb-2">Car Model</h2>
+                  <p className="text-gray-500">Please provide the exact model of your {formData.brand}.</p>
                 </div>
                 
-                <div className="space-y-6">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Full Name</label>
-                    <input 
-                      type="text" 
-                      value={formData.name}
-                      onChange={(e) => updateFormData('name', e.target.value)}
-                      placeholder="John Doe"
-                      className="w-full px-4 py-3.5 rounded-lg bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:bg-white transition-colors"
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Phone Number</label>
-                    <input 
-                      type="tel" 
-                      value={formData.phone}
-                      onChange={(e) => updateFormData('phone', e.target.value)}
-                      placeholder="+91 98765 43210"
-                      className="w-full px-4 py-3.5 rounded-lg bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:bg-white transition-colors"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Pickup / Service Location (Delhi NCR)</label>
-                    <input 
-                      type="text" 
-                      value={formData.location}
-                      onChange={(e) => updateFormData('location', e.target.value)}
-                      placeholder="e.g. Vasant Vihar, New Delhi"
-                      className="w-full px-4 py-3.5 rounded-lg bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:bg-white transition-colors"
-                    />
-                  </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Model Name / Number</label>
+                  <input 
+                    type="text" 
+                    value={formData.model}
+                    onChange={(e) => updateFormData('model', e.target.value)}
+                    placeholder="e.g. 520d M Sport"
+                    className="w-full px-4 py-4 rounded-xl bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:bg-white transition-colors text-lg"
+                    autoFocus
+                  />
                 </div>
               </motion.div>
             )}
@@ -250,38 +239,31 @@ export default function Booking() {
                 className="w-full max-w-xl mx-auto"
               >
                 <div className="text-center mb-10">
-                  <h2 className="text-3xl font-bold text-gray-900 mb-2">Choose a slot</h2>
-                  <p className="text-gray-500">When would you like us to service your car?</p>
+                  <h2 className="text-3xl font-bold text-gray-900 mb-2">Contact Details</h2>
+                  <p className="text-gray-500">How can we reach you regarding your booking?</p>
                 </div>
                 
-                <div className="space-y-8">
+                <div className="space-y-6">
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-3">Preferred Date</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Full Name</label>
                     <input 
-                      type="date" 
-                      value={formData.date}
-                      onChange={(e) => updateFormData('date', e.target.value)}
-                      className="w-full px-4 py-3.5 rounded-lg bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:bg-white transition-colors"
+                      type="text" 
+                      value={formData.name}
+                      onChange={(e) => updateFormData('name', e.target.value)}
+                      placeholder="John Doe"
+                      className="w-full px-4 py-3.5 rounded-xl bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:bg-white transition-colors"
                     />
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-3">Preferred Time Slot</label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {timeSlots.map(slot => (
-                        <button
-                          key={slot}
-                          onClick={() => updateFormData('timeSlot', slot)}
-                          className={`p-4 rounded-lg border text-sm font-medium transition-all ${
-                            formData.timeSlot === slot 
-                              ? 'border-yellow-500 bg-yellow-50 text-yellow-800 ring-1 ring-yellow-500' 
-                              : 'border-gray-200 hover:border-yellow-300 bg-white text-gray-600 text-left'
-                          }`}
-                        >
-                          {slot}
-                        </button>
-                      ))}
-                    </div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Phone Number</label>
+                    <input 
+                      type="tel" 
+                      value={formData.phone}
+                      onChange={(e) => updateFormData('phone', e.target.value)}
+                      placeholder="+91 98765 43210"
+                      className="w-full px-4 py-3.5 rounded-xl bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:bg-white transition-colors"
+                    />
                   </div>
                 </div>
               </motion.div>
@@ -293,54 +275,72 @@ export default function Booking() {
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -20 }}
-                className="w-full max-w-2xl mx-auto"
+                className="w-full max-w-xl mx-auto"
               >
-                <div className="text-center mb-10">
-                  <h2 className="text-3xl font-bold text-gray-900 mb-2">Review & Confirm</h2>
-                  <p className="text-gray-500">Please check your details before submitting.</p>
+                <div className="text-center mb-8">
+                  <h2 className="text-3xl font-bold text-gray-900 mb-2">Service Location</h2>
+                  <p className="text-gray-500">Where should we perform the service or pickup?</p>
                 </div>
                 
-                <div className="bg-gray-50 rounded-xl p-6 md:p-8 space-y-6">
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Selected City</label>
+                    <input 
+                      type="text" 
+                      value={formData.city}
+                      onChange={(e) => updateFormData('city', e.target.value)}
+                      placeholder="e.g. New Delhi"
+                      className="w-full px-4 py-3.5 rounded-xl bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:bg-white transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Detailed Address</label>
+                    <div className="relative">
+                      <MapPin className="absolute left-4 top-4 text-gray-400 w-5 h-5 flex-shrink-0" />
+                      <textarea 
+                        value={formData.address}
+                        onChange={(e) => updateFormData('address', e.target.value)}
+                        placeholder="Enter your complete pickup/service address including house number, street, landmark, area, and PIN code."
+                        rows={3}
+                        className="w-full pl-12 pr-4 py-3.5 rounded-xl bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:bg-white transition-colors resize-none"
+                      />
+                    </div>
+                    {formData.address.trim() === '' && (
+                      <p className="text-xs text-red-500 mt-1 pl-1">Detailed address is required</p>
+                    )}
+                  </div>
                   
-                  <div className="flex items-start">
-                    <FileText className="w-6 h-6 text-yellow-500 hidden sm:block mt-0.5" />
-                    <div className="sm:ml-4 flex-grow border-b border-gray-200 pb-6">
-                      <p className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-1">Selected Service</p>
-                      <p className="text-xl font-bold text-gray-900">{formData.service}</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Landmark (Optional)</label>
+                      <input 
+                        type="text" 
+                        value={formData.landmark}
+                        onChange={(e) => updateFormData('landmark', e.target.value)}
+                        placeholder="e.g. Near Apollo Hospital"
+                        className="w-full px-4 py-3.5 rounded-xl bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:bg-white transition-colors"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">PIN Code</label>
+                      <input 
+                        type="text" 
+                        value={formData.pincode}
+                        onChange={(e) => updateFormData('pincode', e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        placeholder="e.g. 110001"
+                        className="w-full px-4 py-3.5 rounded-xl bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:bg-white transition-colors"
+                      />
+                      {formData.pincode.length > 0 && formData.pincode.length < 6 && (
+                        <p className="text-xs text-red-500 mt-1 pl-1">PIN code must be 6 digits</p>
+                      )}
                     </div>
                   </div>
 
-                  <div className="flex items-start">
-                    <Car className="w-6 h-6 text-yellow-500 hidden sm:block mt-0.5" />
-                    <div className="sm:ml-4 flex-grow border-b border-gray-200 pb-6">
-                      <p className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-1">Car Details</p>
-                      <p className="font-bold text-gray-900">{formData.brand} {formData.model}</p>
-                    </div>
+                  <div className="mt-4 bg-yellow-50 rounded-xl p-4 flex items-start border border-yellow-100">
+                    <Info className="w-5 h-5 text-yellow-600 mr-2 flex-shrink-0 mt-0.5" />
+                    <p className="text-sm text-yellow-800">Our technician will visit this address for service or vehicle pickup.</p>
                   </div>
-
-                  <div className="flex items-start">
-                    <User className="w-6 h-6 text-yellow-500 hidden sm:block mt-0.5" />
-                    <div className="sm:ml-4 flex-grow border-b border-gray-200 pb-6">
-                      <p className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-1">Contact Info</p>
-                      <p className="font-bold text-gray-900">{formData.name}</p>
-                      <p className="text-gray-700">{formData.phone}</p>
-                      <p className="text-gray-700 mt-1 flex items-center">
-                        <MapPin className="w-4 h-4 mr-1 text-gray-400" /> {formData.location}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start">
-                    <Calendar className="w-6 h-6 text-yellow-500 hidden sm:block mt-0.5" />
-                    <div className="sm:ml-4 flex-grow">
-                      <p className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-1">Schedule</p>
-                      <p className="font-bold text-gray-900">{formData.date}</p>
-                      <p className="text-gray-700 flex items-center mt-1">
-                        <Clock className="w-4 h-4 mr-1 text-gray-400" /> {formData.timeSlot}
-                      </p>
-                    </div>
-                  </div>
-
                 </div>
               </motion.div>
             )}
@@ -348,32 +348,89 @@ export default function Booking() {
             {step === 6 && (
               <motion.div 
                 key="step6"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className="w-full max-w-xl mx-auto"
+              >
+                <div className="text-center mb-10">
+                  <h2 className="text-3xl font-bold text-gray-900 mb-2">Choose a slot</h2>
+                  <p className="text-gray-500">When would you like us to service your car?</p>
+                </div>
+                
+                <div className="space-y-6">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-3">Preferred Date</label>
+                    <input 
+                      type="date" 
+                      value={formData.date}
+                      onChange={(e) => updateFormData('date', e.target.value)}
+                      className="w-full px-4 py-3.5 rounded-xl bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:bg-white transition-colors"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-3">Preferred Time Slot</label>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {timeSlots.map(slot => (
+                        <button
+                          key={slot}
+                          onClick={() => updateFormData('timeSlot', slot)}
+                          className={`p-4 rounded-xl border text-sm font-bold transition-all ${
+                            formData.timeSlot === slot 
+                              ? 'border-yellow-500 bg-yellow-50 text-yellow-800 ring-1 ring-yellow-500' 
+                              : 'border-gray-200 hover:border-yellow-300 bg-white text-gray-600 text-left hover:shadow-sm'
+                          }`}
+                        >
+                          {slot}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Review Mini View before submit */}
+                {isStepValid() && (
+                  <div className="mt-8 bg-gray-50 rounded-xl p-4 border border-gray-200 text-sm">
+                    <p className="font-bold text-gray-900 mb-2 border-b border-gray-200 pb-2">Booking Summary Preview</p>
+                    <div className="flex justify-between mt-2"><span className="text-gray-500 text-xs">Total Services:</span><span className="font-semibold text-gray-900">{cart.length} items</span></div>
+                    <div className="flex justify-between mt-1"><span className="text-gray-500 text-xs">Vehicle:</span><span className="font-semibold text-gray-900">{formData.brand} {formData.model}</span></div>
+                    <div className="flex justify-between mt-1"><span className="text-gray-500 text-xs">Total Amount:</span><span className="font-bold text-green-700 border-t border-green-200 w-24 text-right pt-1 mt-1">₹{cartTotal.toLocaleString()}</span></div>
+                  </div>
+                )}
+              </motion.div>
+            )}
+
+            {step === 7 && (
+              <motion.div 
+                key="step7"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="w-full max-w-md mx-auto text-center py-8"
+                className="w-full max-w-md mx-auto text-center py-4"
               >
-                <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-8">
+                <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-8 shadow-sm">
                   <CheckCircle className="w-12 h-12 text-green-500" />
                 </div>
-                <h2 className="text-3xl font-bold text-gray-900 mb-4">Booking Request Submitted Successfully</h2>
-                <p className="text-gray-600 text-lg mb-8">Our team will contact you shortly to confirm your service.</p>
+                <h2 className="text-3xl font-bold text-gray-900 mb-4">Booking Confirmed!</h2>
+                <p className="text-gray-600 text-lg mb-8">Your premium service is scheduled. Our concierge will contact you shortly.</p>
                 
-                <div className="bg-gray-50 rounded-lg p-4 mb-8 border border-gray-200">
+                <div className="bg-white rounded-xl p-6 mb-8 border border-gray-100 shadow-sm relative overflow-hidden">
+                  <div className="absolute top-0 left-0 w-2 h-full bg-yellow-500"></div>
                   <p className="text-sm text-gray-500 uppercase font-semibold">Booking Reference</p>
-                  <p className="text-2xl font-mono font-bold tracking-wider text-gray-900 mt-1">
-                    AM-{Math.floor(100000 + Math.random() * 900000)}
+                  <p className="text-3xl font-mono font-black tracking-wider text-gray-900 mt-2 mb-1">
+                    AM-{Math.floor(1000 + Math.random() * 9000)}-{new Date().getFullYear().toString().slice(-2)}
                   </p>
                 </div>
 
                 <div className="flex flex-col space-y-4">
-                  <Link to="/" className="w-full bg-gray-900 text-white font-bold py-4 rounded-lg hover:bg-gray-800 transition-colors">
+                  <Link to="/" className="w-full bg-gray-900 text-white font-bold py-4 rounded-xl hover:bg-gray-800 transition-colors shadow-md">
                     Return to Home
                   </Link>
                   <div className="grid grid-cols-2 gap-4">
-                    <a href="tel:+919876543210" className="flex items-center justify-center bg-gray-100 text-gray-900 font-bold py-3 rounded-lg hover:bg-gray-200 transition-colors">
-                      <Phone className="w-5 h-5 mr-2" /> Call
+                    <a href="tel:+919876543210" className="flex items-center justify-center bg-white border border-gray-200 text-gray-900 font-bold py-3.5 rounded-xl hover:bg-gray-50 transition-colors shadow-sm">
+                      <Phone className="w-5 h-5 mr-2 text-gray-500" /> Call Support
                     </a>
-                    <a href="https://wa.me/919876543210" className="flex items-center justify-center bg-[#25D366] text-white font-bold py-3 rounded-lg hover:bg-[#1ebd5a] transition-colors">
+                    <a href="https://wa.me/919876543210" className="flex items-center justify-center bg-[#25D366] text-white font-bold py-3.5 rounded-xl hover:bg-[#1ebd5a] transition-colors shadow-sm">
                       <MessageCircle className="w-5 h-5 mr-2" /> WhatsApp
                     </a>
                   </div>
@@ -385,28 +442,31 @@ export default function Booking() {
         </div>
 
         {/* Footer Navigation */}
-        {step < 6 && (
-          <div className="flex items-center justify-between">
+        {step < 7 && (
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-4 mt-auto">
             <button
               onClick={prevStep}
-              className={`px-6 py-3 rounded-md font-semibold text-gray-600 hover:bg-gray-200 transition-colors flex items-center ${
-                step === 1 ? 'opacity-0 pointer-events-none' : 'opacity-100'
+              className={`px-6 py-4 rounded-xl font-bold text-gray-600 hover:bg-gray-200 transition-colors flex items-center justify-center bg-gray-100 ${
+                step === 1 ? 'opacity-0 pointer-events-none hidden sm:flex' : 'opacity-100'
               }`}
             >
               <ArrowLeft className="w-5 h-5 mr-2" /> Back
             </button>
+            
+            {step === 2 && formData.brand === '' ? null : ( // Auto-advance feature on brand selection handles Next button
             <button
-              onClick={step === 5 ? submitBooking : nextStep}
+              onClick={step === 6 ? submitBooking : nextStep}
               disabled={!isStepValid()}
-              className={`px-8 py-3 rounded-md font-bold text-black transition-all flex items-center ${
+              className={`px-8 py-4 rounded-xl font-bold transition-all flex items-center justify-center w-full sm:w-auto ${
                 isStepValid() 
-                  ? 'bg-yellow-500 hover:bg-yellow-400 cursor-pointer shadow-md' 
+                  ? 'bg-yellow-500 hover:bg-yellow-400 text-black shadow-md' 
                   : 'bg-gray-200 text-gray-400 cursor-not-allowed'
               }`}
             >
-              {step === 5 ? 'Submit Request' : 'Continue'} 
-              {step < 5 && <ArrowRight className="w-5 h-5 ml-2" />}
+              {step === 6 ? 'Confirm Booking' : 'Continue'} 
+              {step < 6 && <ArrowRight className="w-5 h-5 ml-2" />}
             </button>
+            )}
           </div>
         )}
 
