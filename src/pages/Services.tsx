@@ -75,7 +75,7 @@ export default function Services() {
     <div className="flex flex-col bg-gray-50 min-h-screen pb-32">
       {/* Hero Header */}
       <section className="bg-gray-900 text-white py-16 px-4">
-        <div className="max-w-7xl mx-auto text-center md:text-left pt-8 md:pt-4">
+        <div className="max-w-7xl mx-auto text-center md:text-left pt-32 md:pt-28">
           <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-4">
              Premium <span className="text-yellow-500">Service Marketplace</span>
           </h1>
