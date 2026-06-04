@@ -56,7 +56,8 @@ const dbServices: ServiceItem[] = [
 export default function Services() {
   const [activeCategory, setActiveCategory] = useState(categories[0]);
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const { location, setLocation, cart, addToCart, removeFromCart, updateQuantity, cartTotal, cartCount } = useStore();
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { location, setLocation, cart, addToCart, removeFromCart, cartTotal, cartCount } = useStore();
   const navigate = useNavigate();
 
   const filteredServices = dbServices.filter(service => service.category === activeCategory);
@@ -69,6 +70,15 @@ export default function Services() {
     if (cartCount === 0) return;
     setIsCartOpen(false);
     navigate('/book');
+  };
+
+  const handleAddItem = (service: ServiceItem) => {
+    const inCart = cart.find(c => c.id === service.id);
+    if (!inCart) {
+      addToCart(service);
+      setToastMessage('Service Added Successfully');
+      setTimeout(() => setToastMessage(null), 3000);
+    }
   };
 
   return (
@@ -124,27 +134,18 @@ export default function Services() {
                   
                   <div className="mt-auto hidden sm:block w-32">
                     {inCart ? (
-                      <div className="flex items-center justify-between bg-yellow-50 rounded-lg p-1 border border-yellow-200">
-                        <button 
-                          onClick={() => updateQuantity(service.id, -1)}
-                          className="w-10 h-10 flex items-center justify-center text-yellow-700 bg-white rounded-md shadow-sm border border-yellow-100 hover:bg-yellow-100"
-                        >
-                          <Minus className="w-4 h-4" />
-                        </button>
-                        <span className="font-bold text-gray-900 text-base">{inCart.quantity}</span>
-                        <button 
-                          onClick={() => updateQuantity(service.id, 1)}
-                          className="w-10 h-10 flex items-center justify-center text-yellow-700 bg-white rounded-md shadow-sm border border-yellow-100 hover:bg-yellow-100"
-                        >
-                          <Plus className="w-4 h-4" />
-                        </button>
-                      </div>
+                      <button 
+                        disabled
+                        className="w-full py-2.5 bg-gray-900 border-2 border-gray-900 text-yellow-500 rounded-lg font-bold shadow-sm flex items-center justify-center text-sm cursor-not-allowed opacity-90 transition-all"
+                      >
+                        <Check className="w-4 h-4 mr-1 stroke-[3]" /> ADDED
+                      </button>
                     ) : (
                       <button 
-                        onClick={() => addToCart(service)}
+                        onClick={() => handleAddItem(service)}
                         className="w-full py-2.5 bg-yellow-500 hover:bg-yellow-400 text-black rounded-lg font-bold transition-colors shadow-sm flex items-center justify-center text-sm"
                       >
-                        <Plus className="w-4 h-4 mr-1" /> Add
+                        ADD
                       </button>
                     )}
                   </div>
@@ -157,27 +158,18 @@ export default function Services() {
                   
                   <div className="w-full sm:hidden relative z-10 -mt-3.5 px-1">
                     {inCart ? (
-                      <div className="flex items-center justify-between bg-white rounded-lg p-1 border border-yellow-400 shadow-md">
-                        <button 
-                          onClick={() => updateQuantity(service.id, -1)}
-                          className="w-7 h-7 flex items-center justify-center text-yellow-700 bg-yellow-50 rounded shadow-sm hover:bg-yellow-100"
-                        >
-                          <Minus className="w-3 h-3" />
-                        </button>
-                        <span className="font-bold text-gray-900 text-sm">{inCart.quantity}</span>
-                        <button 
-                          onClick={() => updateQuantity(service.id, 1)}
-                          className="w-7 h-7 flex items-center justify-center text-yellow-700 bg-yellow-50 rounded shadow-sm hover:bg-yellow-100"
-                        >
-                          <Plus className="w-3 h-3" />
-                        </button>
-                      </div>
+                      <button 
+                        disabled
+                        className="w-full py-1.5 bg-gray-900 border border-gray-900 text-yellow-500 rounded-lg font-black uppercase text-xs tracking-wider shadow-md flex items-center justify-center cursor-not-allowed"
+                      >
+                        ADDED ✓
+                      </button>
                     ) : (
                       <button 
-                        onClick={() => addToCart(service)}
+                        onClick={() => handleAddItem(service)}
                         className="w-full py-1.5 bg-white border border-gray-200 text-yellow-700 rounded-lg font-black uppercase text-xs tracking-wider transition-colors shadow-md hover:bg-gray-50 flex items-center justify-center"
                       >
-                        Add
+                        ADD
                       </button>
                     )}
                   </div>
@@ -267,24 +259,9 @@ export default function Services() {
                           <p className="text-sm text-yellow-600 font-semibold">{formatPrice(item.price)}</p>
                         </div>
                         <div className="flex items-center space-x-4">
-                          <div className="flex items-center bg-gray-50 rounded-lg p-1 border border-gray-200">
-                            <button 
-                              onClick={() => updateQuantity(item.id, -1)}
-                              className="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-white hover:text-gray-900 hover:shadow-sm rounded transition-all"
-                            >
-                              <Minus className="w-4 h-4" />
-                            </button>
-                            <span className="w-8 text-center font-bold text-gray-900 text-sm">{item.quantity}</span>
-                            <button 
-                              onClick={() => updateQuantity(item.id, 1)}
-                              className="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-white hover:text-gray-900 hover:shadow-sm rounded transition-all"
-                            >
-                              <Plus className="w-4 h-4" />
-                            </button>
-                          </div>
                           <button 
                             onClick={() => removeFromCart(item.id)}
-                            className="text-gray-400 hover:text-red-500 transition-colors p-1"
+                            className="w-10 h-10 flex items-center justify-center text-red-500 hover:bg-red-50 hover:text-red-600 rounded-full transition-all border border-red-100"
                             title="Remove item"
                           >
                             <X className="w-5 h-5" />
@@ -319,6 +296,21 @@ export default function Services() {
               </div>
             </motion.div>
           </>
+        )}
+      </AnimatePresence>
+
+      {/* Toast message */}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: 50, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.9 }}
+            className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-gray-900 border border-gray-800 text-white px-6 py-3 rounded-full shadow-2xl flex items-center font-semibold"
+          >
+            <Check className="w-5 h-5 text-yellow-400 mr-2" />
+            {toastMessage}
+          </motion.div>
         )}
       </AnimatePresence>
     </div>
