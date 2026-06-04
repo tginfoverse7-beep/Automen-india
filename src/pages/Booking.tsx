@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { 
   CheckCircle, ArrowLeft, ArrowRight,
-  Phone, MessageCircle, FileText, Calendar, Clock, Car, User, MapPin, ShoppingCart, Info, Minus, Plus, X
+  Phone, MessageCircle, FileText, Calendar, Clock, Car, User, MapPin, ShoppingCart, Info, X
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
@@ -17,7 +17,7 @@ const timeSlots = [
 ];
 
 export default function Booking() {
-  const { cart, cartTotal, location: storeLocation, updateQuantity, removeFromCart, clearCart } = useStore();
+  const { cart, cartTotal, location: storeLocation, removeFromCart, clearCart } = useStore();
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
     brand: '',
@@ -148,16 +148,7 @@ export default function Booking() {
                           <p className="text-sm text-yellow-600 font-semibold">{formatPrice(item.price)}</p>
                         </div>
                         <div className="flex items-center space-x-4 ml-auto">
-                          <div className="flex items-center bg-white rounded-lg p-1 border border-gray-200">
-                            <button onClick={() => updateQuantity(item.id, -1)} className="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-gray-100 rounded transition-all">
-                              <Minus className="w-4 h-4" />
-                            </button>
-                            <span className="w-8 text-center font-bold text-gray-900 text-sm">{item.quantity}</span>
-                            <button onClick={() => updateQuantity(item.id, 1)} className="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-gray-100 rounded transition-all">
-                              <Plus className="w-4 h-4" />
-                            </button>
-                          </div>
-                          <button onClick={() => removeFromCart(item.id)} className="text-gray-400 hover:text-red-500 p-1 bg-white rounded-lg border border-gray-200 h-10 w-10 flex items-center justify-center">
+                          <button onClick={() => removeFromCart(item.id)} className="text-red-500 hover:bg-red-50 hover:text-red-600 rounded-full transition-all border border-red-100 h-10 w-10 flex items-center justify-center">
                             <X className="w-5 h-5" />
                           </button>
                         </div>
