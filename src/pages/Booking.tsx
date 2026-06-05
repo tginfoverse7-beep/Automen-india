@@ -6,6 +6,8 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
+const MotionLink = motion.create(Link);
+
 export default function Booking() {
   const { cart, cartTotal, vehicle, removeFromCart, clearCart } = useStore();
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -129,20 +131,24 @@ export default function Booking() {
                   </div>
                 </div>
 
-                <button
+                <motion.button
+                  whileTap={{ scale: 0.95 }}
                   onClick={submitBooking}
                   disabled={!isFormValid()}
-                  className="w-full mt-8 py-4 bg-black disabled:bg-gray-300 disabled:cursor-not-allowed hover:bg-gray-900 text-white rounded-xl font-bold transition-all shadow-lg flex items-center justify-center text-lg hidden sm:flex"
+                  className="w-full mt-8 py-4 bg-black disabled:bg-gray-300 disabled:cursor-not-allowed hover:bg-gray-900 text-white rounded-xl font-bold transition-all shadow-[0_8px_30px_rgb(0,0,0,0.12)] flex items-center justify-center text-lg hidden sm:flex"
                 >
                   Submit Booking
-                </button>
-                <button
-                  onClick={submitBooking}
-                  disabled={!isFormValid()}
-                  className="w-full mt-8 py-4 bg-black disabled:bg-gray-300 disabled:cursor-not-allowed hover:bg-gray-900 text-white rounded-xl font-bold transition-all shadow-lg flex items-center justify-center text-lg sm:hidden fixed bottom-4 left-4 right-4 z-50 w-[calc(100%-32px)]"
-                >
-                  Submit Booking
-                </button>
+                </motion.button>
+                <div className="w-full mt-8 sm:hidden fixed bottom-4 left-4 right-4 z-50 w-[calc(100%-32px)]">
+                  <motion.button
+                    whileTap={{ scale: 0.95 }}
+                    onClick={submitBooking}
+                    disabled={!isFormValid()}
+                    className="w-full py-4 bg-black disabled:bg-gray-300 disabled:cursor-not-allowed hover:bg-gray-900 text-white rounded-xl font-bold transition-all shadow-[0_8px_30px_rgb(0,0,0,0.12)] flex items-center justify-center text-lg shadow-2xl"
+                  >
+                    Submit Booking
+                  </motion.button>
+                </div>
               </motion.div>
             ) : (
               <motion.div 
@@ -160,12 +166,18 @@ export default function Booking() {
                 </p>
                 
                 <div className="flex flex-col space-y-3 max-w-sm mx-auto">
-                  <Link to="/" className="w-full py-4 bg-gray-900 text-white rounded-xl font-bold hover:bg-gray-800 transition-colors shadow-md">
+                  <MotionLink 
+                    whileTap={{ scale: 0.95 }}
+                    to="/" className="w-full py-4 bg-gray-900 text-white rounded-xl font-bold hover:bg-gray-800 transition-colors shadow-md block"
+                  >
                     Back to Home
-                  </Link>
-                  <Link to="/services" className="w-full py-4 bg-white border border-gray-200 text-gray-900 rounded-xl font-bold hover:bg-gray-50 transition-colors shadow-sm">
+                  </MotionLink>
+                  <MotionLink 
+                    whileTap={{ scale: 0.95 }}
+                    to="/services" className="w-full py-4 bg-white border border-gray-200 text-gray-900 rounded-xl font-bold hover:bg-gray-50 transition-colors shadow-sm block"
+                  >
                     Book Another Service
-                  </Link>
+                  </MotionLink>
                 </div>
               </motion.div>
             )}

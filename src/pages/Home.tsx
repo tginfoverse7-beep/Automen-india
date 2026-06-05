@@ -6,6 +6,8 @@ import regeneratedImg1780383842783 from '../assets/images/regenerated_image_1780
 import regeneratedImg1780388768452 from '../assets/images/regenerated_image_1780388768452.png';
 import acRepairImg1780389310610 from '../assets/images/ac_repair_mechanic_1780389310610.png';
 
+const MotionLink = motion.create(Link);
+
 const carouselSlides = [
   {
     title: 'Door Step Maintenance',
@@ -122,18 +124,22 @@ export default function Home() {
             </p>
             
             <div className="flex flex-wrap gap-4">
-              <Link 
+              <MotionLink 
                 to="/book" 
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
                 className="bg-yellow-500 text-black px-8 py-4 rounded-md font-bold text-lg hover:bg-yellow-400 transition-colors flex items-center shadow-lg"
               >
                 Book Service <ArrowRight className="ml-2 w-5 h-5" />
-              </Link>
-              <a 
+              </MotionLink>
+              <motion.a 
                 href="tel:+919876543210" 
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
                 className="bg-white/10 backdrop-blur-sm text-white border border-white/20 px-8 py-4 rounded-md font-bold text-lg hover:bg-white/20 transition-colors"
               >
                 Call Now
-              </a>
+              </motion.a>
             </div>
 
             <div className="mt-12 grid grid-cols-2 gap-6 border-t border-white/10 pt-8">
@@ -155,21 +161,25 @@ export default function Home() {
         <div className="bg-white rounded-[24px] shadow-xl p-5 md:p-8 lg:p-10 border border-gray-100">
           {/* Action Buttons */}
           <div className="grid grid-cols-2 gap-3 md:gap-8 max-w-4xl mx-auto mb-8">
-            <Link 
+            <MotionLink 
               to="/book" 
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
               className="group flex flex-col sm:flex-row items-center justify-center bg-yellow-500 hover:bg-yellow-400 text-black p-4 md:py-6 rounded-[16px] md:rounded-[20px] font-bold text-sm sm:text-lg md:text-xl transition-all duration-300 shadow-sm hover:shadow-md text-center"
             >
               <Wrench className="w-6 h-6 md:w-7 md:h-7 mb-2 sm:mb-0 sm:mr-3 text-black group-hover:scale-110 transition-transform" />
               <span>Book Service</span>
-            </Link>
+            </MotionLink>
             
-            <Link 
+            <MotionLink 
               to="/book-inspection" 
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
               className="group flex flex-col sm:flex-row items-center justify-center bg-white hover:bg-gray-50 border-2 border-black text-black p-4 md:py-6 rounded-[16px] md:rounded-[20px] font-bold text-sm sm:text-lg md:text-xl transition-all duration-300 shadow-sm hover:shadow-md text-center"
             >
               <ClipboardCheck className="w-6 h-6 md:w-7 md:h-7 mb-2 sm:mb-0 sm:mr-3 text-black group-hover:scale-110 transition-transform" />
               <span>Book Inspection</span>
-            </Link>
+            </MotionLink>
           </div>
 
           {/* Trust Strip */}
@@ -282,18 +292,22 @@ export default function Home() {
                   </p>
                   
                   <div className="flex flex-wrap gap-4">
-                    <Link 
+                    <MotionLink 
                       to="/book" 
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
                       className="bg-yellow-500 text-black px-8 py-3.5 rounded-md font-bold hover:bg-yellow-400 transition-colors shadow-sm text-center"
                     >
                       Book Service
-                    </Link>
-                    <Link 
+                    </MotionLink>
+                    <MotionLink 
                       to="/services" 
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
                       className="bg-white text-gray-900 border border-gray-200 px-8 py-3.5 rounded-md font-bold hover:bg-gray-50 transition-colors text-center"
                     >
                       Explore Service
-                    </Link>
+                    </MotionLink>
                   </div>
                 </div>
                 
@@ -434,12 +448,14 @@ export default function Home() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl md:text-4xl font-bold text-black mb-6">Ready to Experience Premium Care?</h2>
           <p className="text-xl text-black/80 mb-10">Book your service today and give your luxury car the treatment it deserves.</p>
-          <Link 
+          <MotionLink 
             to="/contact" 
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
             className="inline-block bg-black text-white px-10 py-5 rounded-md font-bold text-lg hover:bg-gray-900 transition-colors shadow-xl"
           >
             Contact Us
-          </Link>
+          </MotionLink>
         </div>
       </section>
     </div>

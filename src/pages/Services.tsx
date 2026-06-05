@@ -195,20 +195,22 @@ export default function Services() {
                     <span className="bg-white px-2.5 py-1 rounded-md border border-gray-200 shadow-sm">{vehicle.transmission}</span>
                   </div>
                 </div>
-                <button 
+                <motion.button 
+                  whileTap={{ scale: 0.95 }}
                   onClick={openVehicleModal}
-                  className="w-full sm:w-auto px-5 py-2.5 text-sm font-bold text-gray-900 bg-white border border-gray-300 rounded-lg shadow-sm hover:bg-gray-100 transition-colors flex items-center justify-center"
+                  className="w-full sm:w-auto px-5 py-2.5 text-sm font-bold text-gray-900 bg-white border border-gray-300 rounded-lg shadow-[0_2px_10px_rgb(0,0,0,0.06)] hover:bg-gray-50 hover:border-gray-400 transition-all duration-200 flex items-center justify-center"
                 >
                   Edit Vehicle
-                </button>
+                </motion.button>
               </div>
             ) : (
-              <button 
+              <motion.button 
+                whileTap={{ scale: 0.95 }}
                 onClick={openVehicleModal}
-                className="w-full py-4 px-8 bg-black text-white hover:bg-gray-900 rounded-xl font-bold shadow-lg transition-transform hover:-translate-y-0.5"
+                className="w-full py-4 px-8 bg-black text-white hover:bg-gray-900 rounded-xl font-bold shadow-[0_8px_30px_rgb(0,0,0,0.12)] transition-transform text-center flex items-center justify-center"
               >
                 Select Vehicle Details
-              </button>
+              </motion.button>
             )}
           </div>
         </div>
@@ -216,34 +218,50 @@ export default function Services() {
 
       {/* Service Category Tabs */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 w-full">
-        <div className="flex overflow-x-auto pb-4 gap-3 hide-scrollbar scroll-smooth snap-x">
+        <div className="mb-6">
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Select Your Services</h2>
+          <p className="text-gray-500">Choose the services you would like to book for your vehicle.</p>
+        </div>
+        <div className="flex overflow-x-auto pb-4 gap-3 hide-scrollbar scroll-smooth snap-x p-1">
           {categories.map((cat) => (
-            <button
+            <motion.button
+              whileTap={{ scale: 0.95 }}
+              whileHover={{ scale: 1.02 }}
               key={cat}
               onClick={() => setActiveCategory(cat)}
-              className={`snap-start whitespace-nowrap px-6 py-3 rounded-full font-bold text-sm transition-all shadow-sm ${
+              className={`snap-start whitespace-nowrap px-6 py-3 rounded-full font-bold text-sm transition-all duration-300 shadow-sm ${
                 activeCategory === cat 
-                  ? 'bg-gray-900 text-yellow-400 border border-gray-900' 
-                  : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
+                  ? 'bg-gray-900 text-yellow-500 border border-gray-900 shadow-md ring-2 ring-gray-900/20' 
+                  : 'bg-white text-gray-500 hover:text-gray-900 hover:bg-gray-50 border border-gray-200 hover:border-gray-300'
               }`}
             >
               {cat}
-            </button>
+            </motion.button>
           ))}
         </div>
       </section>
 
       {/* Grid Service Cards */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 w-full overflow-hidden">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6 pb-8 pt-2">
-          {filteredServices.map((service) => {
-            const inCart = cart.find(c => c.id === service.id);
-            return (
-              <div 
-                key={service.id} 
-                className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex"
-              >
-                <div className="p-4 sm:p-5 flex flex-col flex-grow w-[60%] sm:w-2/3">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6 pb-8 pt-2 p-1">
+          <AnimatePresence mode="popLayout">
+            {filteredServices.map((service, idx) => {
+              const inCart = cart.find(c => c.id === service.id);
+              return (
+                <motion.div 
+                  key={service.id}
+                  layout
+                  initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: -10 }}
+                  transition={{ duration: 0.3, delay: idx * 0.05 }}
+                  className={`bg-white rounded-2xl shadow-sm border overflow-hidden hover:shadow-lg transition-all duration-300 flex ${
+                    inCart 
+                      ? 'border-yellow-400 ring-4 ring-yellow-500/10' 
+                      : 'border-gray-100 hover:-translate-y-1 hover:border-gray-200'
+                  }`}
+                >
+                  <div className="p-4 sm:p-5 flex flex-col flex-grow w-[60%] sm:w-2/3">
                   <div className="mb-1">
                     <span className="text-[10px] font-bold bg-gray-100 text-gray-500 px-2 py-0.5 rounded uppercase tracking-wider">{service.category}</span>
                   </div>
@@ -252,97 +270,117 @@ export default function Services() {
                   <p className="text-xs sm:text-sm text-gray-500 mb-4 line-clamp-2 md:line-clamp-none flex-grow">{service.desc}</p>
                   
                   <div className="mt-auto hidden sm:block w-32 space-y-2">
-                    {inCart ? (
-                      <button 
-                        disabled
-                        className="w-full py-2.5 bg-gray-900 border-2 border-gray-900 text-yellow-500 rounded-lg font-bold shadow-sm flex items-center justify-center text-sm cursor-not-allowed opacity-90 transition-all"
-                      >
-                        <Check className="w-4 h-4 mr-1 stroke-[3]" /> ADDED
-                      </button>
-                    ) : (
-                      <button 
-                        onClick={() => handleAddItem(service)}
-                        className="w-full py-2.5 bg-yellow-500 hover:bg-yellow-400 text-black rounded-lg font-bold transition-colors shadow-sm flex items-center justify-center text-sm"
-                      >
-                        ADD
-                      </button>
-                    )}
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      {inCart ? (
+                        <motion.button 
+                          key="added-desktop"
+                          initial={{ opacity: 0, scale: 0.8 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.8 }}
+                          transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                          disabled
+                          className="w-full py-2.5 bg-gray-900 border border-gray-900 text-yellow-500 rounded-lg font-bold shadow-inner flex items-center justify-center text-sm cursor-not-allowed opacity-100 transition-all"
+                        >
+                          <Check className="w-4 h-4 mr-1 stroke-[3]" /> ADDED
+                        </motion.button>
+                      ) : (
+                        <motion.button 
+                          key="add-desktop"
+                          whileTap={{ scale: 0.95 }}
+                          whileHover={{ scale: 1.03 }}
+                          initial={{ opacity: 0, scale: 0.8 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.8 }}
+                          transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                          onClick={() => handleAddItem(service)}
+                          className="w-full py-2.5 bg-yellow-500 hover:bg-yellow-400 text-black rounded-lg font-bold transition-all shadow-sm flex items-center justify-center text-sm border border-yellow-500"
+                        >
+                          ADD
+                        </motion.button>
+                      )}
+                    </AnimatePresence>
                     {service.id === 'annual-service-pkg' && (
-                      <button 
+                      <motion.button 
+                        whileTap={{ scale: 0.95 }}
+                        whileHover={{ scale: 1.03 }}
                         onClick={() => setIsAnnualPackageModalOpen(true)}
                         className="w-full py-2 bg-white border border-gray-200 hover:border-gray-300 text-gray-800 rounded-lg font-bold transition-colors shadow-sm flex items-center justify-center text-xs"
                       >
                         What's Included
-                      </button>
+                      </motion.button>
                     )}
                   </div>
                 </div>
                 
                 <div className="w-[40%] sm:w-1/3 relative shrink-0 p-3 sm:p-0 flex flex-col items-center justify-center sm:block">
                   <div className="relative w-full aspect-square sm:aspect-auto sm:absolute sm:inset-0 bg-gray-100 rounded-xl sm:rounded-none overflow-hidden">
-                    <img src={service.image} alt={service.name} className="absolute inset-0 w-full h-full object-cover" />
+                    <img src={service.image} alt={service.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 hover:scale-105" />
                   </div>
                   
                   <div className="w-full sm:hidden relative z-10 -mt-3.5 px-1 flex flex-col gap-2 mb-2">
-                    {inCart ? (
-                      <button 
-                        disabled
-                        className="w-full py-1.5 bg-gray-900 border border-gray-900 text-yellow-500 rounded-lg font-black uppercase text-xs tracking-wider shadow-md flex items-center justify-center cursor-not-allowed"
-                      >
-                        ADDED ✓
-                      </button>
-                    ) : (
-                      <button 
-                        onClick={() => handleAddItem(service)}
-                        className="w-full py-1.5 bg-white border border-gray-200 text-yellow-700 rounded-lg font-black uppercase text-xs tracking-wider transition-colors shadow-md hover:bg-gray-50 flex items-center justify-center"
-                      >
-                        ADD
-                      </button>
-                    )}
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      {inCart ? (
+                        <motion.button 
+                          key="added-mobile"
+                          initial={{ opacity: 0, scale: 0.8 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.8 }}
+                          disabled
+                          className="w-full py-1.5 bg-gray-900 border border-gray-900 text-yellow-500 rounded-lg font-black uppercase text-xs tracking-wider shadow-md flex items-center justify-center cursor-not-allowed"
+                        >
+                          ADDED ✓
+                        </motion.button>
+                      ) : (
+                        <motion.button 
+                          key="add-mobile"
+                          whileTap={{ scale: 0.95 }}
+                          initial={{ opacity: 0, scale: 0.8 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.8 }}
+                          onClick={() => handleAddItem(service)}
+                          className="w-full py-1.5 bg-white border border-gray-200 text-yellow-600 rounded-lg font-black uppercase text-xs tracking-wider transition-all shadow-md hover:bg-gray-50 flex items-center justify-center"
+                        >
+                          ADD
+                        </motion.button>
+                      )}
+                    </AnimatePresence>
                     {service.id === 'annual-service-pkg' && (
-                      <button 
+                      <motion.button 
+                        whileTap={{ scale: 0.95 }}
                         onClick={() => setIsAnnualPackageModalOpen(true)}
                         className="w-full py-1.5 bg-white border border-gray-200 text-gray-800 rounded-lg font-bold text-[10px] tracking-wider transition-colors shadow-md hover:bg-gray-50 flex items-center justify-center"
                       >
                         What's Included
-                      </button>
+                      </motion.button>
                     )}
                   </div>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
+          </AnimatePresence>
         </div>
       </section>
 
-      {/* Floating Sticky Cart */}
+      {/* Floating Sticky Cart Button */}
       <AnimatePresence>
-        {cartCount > 0 && !isCartOpen && (
-          <motion.div 
-            initial={{ y: 100, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 100, opacity: 0 }}
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 w-[90%] max-w-lg bg-white rounded-2xl shadow-2xl border border-gray-100 p-4 z-40 flex items-center justify-between"
+        {!isCartOpen && (
+          <motion.button 
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0, opacity: 0 }}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => setIsCartOpen(true)}
+            className="fixed bottom-6 left-6 w-16 h-16 bg-black rounded-2xl shadow-2xl z-40 flex items-center justify-center border-2 border-yellow-500 shadow-yellow-500/20"
           >
-            <div className="flex items-center pl-2">
-              <div className="relative cursor-pointer" onClick={() => setIsCartOpen(true)}>
-                <ShoppingCart className="w-8 h-8 text-gray-700" />
-                <span className="absolute -top-2 -right-2 bg-yellow-500 text-black text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white">
-                  {cartCount}
-                </span>
-              </div>
-              <div className="ml-4 cursor-pointer" onClick={() => setIsCartOpen(true)}>
-                <p className="text-xs text-gray-500 font-semibold uppercase tracking-wider">Estimated Total</p>
-                <p className="text-lg font-bold text-gray-900">₹{cartTotal.toLocaleString()}</p>
-              </div>
-            </div>
-            <button 
-              onClick={handleProceedToBooking}
-              className="bg-gray-900 hover:bg-gray-800 text-yellow-400 px-6 py-3 rounded-xl font-bold flex items-center transition-colors shadow-md"
-            >
-               Book Now <ChevronRight className="w-5 h-5 ml-1" />
-            </button>
-          </motion.div>
+            <ShoppingCart className="w-7 h-7 text-white" />
+            {cartCount > 0 && (
+              <span className="absolute -top-2 -right-2 bg-yellow-500 text-black text-xs font-black w-7 h-7 rounded-full flex items-center justify-center border-[3px] border-black">
+                {cartCount}
+              </span>
+            )}
+          </motion.button>
         )}
       </AnimatePresence>
 
@@ -354,15 +392,16 @@ export default function Services() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
               onClick={() => setIsCartOpen(false)}
-              className="fixed inset-0 bg-black/50 z-50 backdrop-blur-sm"
+              className="fixed inset-0 bg-black/60 z-50 backdrop-blur-sm"
             />
             <motion.div 
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="fixed bottom-0 left-0 right-0 max-h-[85vh] bg-white rounded-t-3xl z-50 flex flex-col md:max-w-2xl md:mx-auto md:top-20 md:bottom-auto md:max-h-[80vh] md:rounded-2xl shadow-2xl"
+              initial={{ y: '100%', scale: 0.95, opacity: 0 }}
+              animate={{ y: 0, scale: 1, opacity: 1 }}
+              exit={{ y: '100%', scale: 0.95, opacity: 0 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 200, mass: 0.8 }}
+              className="fixed bottom-0 left-0 right-0 max-h-[85vh] bg-white rounded-t-3xl z-50 flex flex-col md:max-w-2xl md:mx-auto md:top-20 md:bottom-auto md:max-h-[80vh] md:rounded-2xl shadow-[0_-10px_40px_rgb(0,0,0,0.2)]"
             >
               <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50 rounded-t-3xl md:rounded-t-2xl">
                 <div className="flex items-center">
@@ -414,19 +453,21 @@ export default function Services() {
                   <span className="text-2xl font-black text-gray-900">₹{cartTotal.toLocaleString()}</span>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-4">
-                  <button 
+                  <motion.button 
+                    whileTap={{ scale: 0.95 }}
                     onClick={() => setIsCartOpen(false)}
-                    className="flex-1 py-3.5 bg-white border border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-50 transition-colors"
+                    className="flex-1 py-3.5 bg-white border border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-50 transition-colors shadow-sm"
                   >
                     Continue Browsing
-                  </button>
-                  <button 
+                  </motion.button>
+                  <motion.button 
+                    whileTap={{ scale: 0.95 }}
                     onClick={handleProceedToBooking}
                     disabled={cartCount === 0}
-                    className="flex-1 py-3.5 bg-yellow-500 text-black hover:bg-yellow-400 disabled:bg-gray-200 disabled:text-gray-400 rounded-xl font-bold transition-colors shadow-sm"
+                    className="flex-1 py-3.5 bg-yellow-500 text-black hover:bg-yellow-400 disabled:bg-gray-200 disabled:text-gray-400 rounded-xl font-bold transition-colors shadow-md"
                   >
                     Proceed to Booking
-                  </button>
+                  </motion.button>
                 </div>
               </div>
             </motion.div>
@@ -610,13 +651,14 @@ export default function Services() {
                         <div className="space-y-2">
                           {brands.filter(b => b.toLowerCase().includes(brandSearchQuery.toLowerCase())).map(brand => (
                             <div key={brand} className="border border-gray-100 rounded-lg overflow-hidden">
-                              <button 
+                              <motion.button 
+                                whileTap={{ scale: 0.98 }}
                                 onClick={() => setExpandedBrand(expandedBrand === brand ? null : brand)}
-                                className={`w-full p-4 flex items-center justify-between text-left font-semibold ${tempBrand === brand ? 'bg-yellow-50' : 'hover:bg-gray-50'}`}
+                                className={`w-full p-4 flex items-center justify-between text-left font-semibold transition-colors duration-200 ${tempBrand === brand ? 'bg-yellow-50 text-gray-900 border-l-4 border-yellow-500' : 'hover:bg-gray-50 text-gray-700 border-l-4 border-transparent'}`}
                               >
                                 {brand}
                                 <ChevronRight className={`w-4 h-4 text-gray-400 transition-transform ${expandedBrand === brand ? 'rotate-90' : ''}`} />
-                              </button>
+                              </motion.button>
                               
                               <AnimatePresence>
                                 {expandedBrand === brand && (
@@ -628,17 +670,18 @@ export default function Services() {
                                   >
                                     <div className="p-3 grid grid-cols-2 gap-2">
                                       {carData[brand]?.map(model => (
-                                        <button
+                                        <motion.button
+                                          whileTap={{ scale: 0.95 }}
                                           key={model}
                                           onClick={() => {
                                             setTempBrand(brand);
                                             setTempModel(model);
                                             setActiveVehicleTab('Fuel Type');
                                           }}
-                                          className={`py-2 px-3 text-sm text-left rounded-md transition-colors ${tempBrand === brand && tempModel === model ? 'bg-yellow-500 text-black font-bold' : 'bg-white border border-gray-200 text-gray-600 hover:border-yellow-400'}`}
+                                          className={`py-2.5 px-3 text-sm text-left rounded-lg transition-all duration-200 ${tempBrand === brand && tempModel === model ? 'bg-black text-yellow-400 font-bold shadow-md' : 'bg-white border border-gray-200 text-gray-600 hover:border-gray-400 hover:bg-gray-50'}`}
                                         >
                                           {model}
-                                        </button>
+                                        </motion.button>
                                       ))}
                                     </div>
                                   </motion.div>
@@ -656,7 +699,7 @@ export default function Services() {
                       <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">Select Fuel Type</p>
                       <div className="space-y-3">
                         {fuelTypes.map(f => (
-                          <label key={f} className={`flex items-center p-4 border rounded-xl cursor-pointer transition-colors ${tempFuel === f ? 'border-yellow-500 bg-yellow-50' : 'border-gray-200 hover:border-gray-300'}`}>
+                          <motion.label whileTap={{ scale: 0.98 }} key={f} className={`flex items-center p-4 border rounded-xl cursor-pointer transition-all duration-200 ${tempFuel === f ? 'border-yellow-500 bg-yellow-50 shadow-sm ring-1 ring-yellow-500' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'}`}>
                             <input 
                               type="radio" 
                               name="fuelType" 
@@ -669,7 +712,7 @@ export default function Services() {
                               className="mr-4 w-4 h-4 text-yellow-500 focus:ring-yellow-500 border-gray-300"
                             />
                             <span className="font-semibold text-gray-900">{f}</span>
-                          </label>
+                          </motion.label>
                         ))}
                       </div>
                     </div>
@@ -680,7 +723,7 @@ export default function Services() {
                       <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">Select Transmission</p>
                       <div className="space-y-3">
                         {transmissions.map(t => (
-                          <label key={t} className={`flex items-center p-4 border rounded-xl cursor-pointer transition-colors ${tempTransmission === t ? 'border-yellow-500 bg-yellow-50' : 'border-gray-200 hover:border-gray-300'}`}>
+                          <motion.label whileTap={{ scale: 0.98 }} key={t} className={`flex items-center p-4 border rounded-xl cursor-pointer transition-all duration-200 ${tempTransmission === t ? 'border-yellow-500 bg-yellow-50 shadow-sm ring-1 ring-yellow-500' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'}`}>
                             <input 
                               type="radio" 
                               name="transmission" 
@@ -690,7 +733,7 @@ export default function Services() {
                               className="mr-4 w-4 h-4 text-yellow-500 focus:ring-yellow-500 border-gray-300"
                             />
                             <span className="font-semibold text-gray-900">{t}</span>
-                          </label>
+                          </motion.label>
                         ))}
                       </div>
                     </div>
@@ -700,10 +743,11 @@ export default function Services() {
               
               {/* Bottom Sticky Button */}
               <div className="p-4 border-t border-gray-100 bg-white">
-                <button
+                <motion.button
+                  whileTap={tempBrand && tempModel && tempFuel && tempTransmission ? { scale: 0.95 } : {}}
                   onClick={saveVehicle}
                   disabled={!tempBrand || !tempModel || !tempFuel || !tempTransmission}
-                  className="w-full py-4 px-6 bg-black disabled:bg-gray-400 disabled:cursor-not-allowed text-white hover:bg-gray-900 rounded-xl font-bold transition-all shadow-lg flex flex-col items-center justify-center relative overflow-hidden group"
+                  className="w-full py-4 px-6 bg-black disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-white hover:bg-gray-900 rounded-xl font-bold transition-all shadow-lg flex flex-col items-center justify-center relative overflow-hidden group"
                 >
                   <span className="text-base mb-0.5">Apply Vehicle</span>
                   {tempBrand && tempModel && (
@@ -711,7 +755,7 @@ export default function Services() {
                       {tempBrand} {tempModel} {tempFuel ? `| ${tempFuel}` : ''} {tempTransmission ? `| ${tempTransmission}` : ''}
                     </span>
                   )}
-                </button>
+                </motion.button>
               </div>
             </motion.div>
           </>
