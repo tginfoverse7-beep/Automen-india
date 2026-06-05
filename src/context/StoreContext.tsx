@@ -9,6 +9,13 @@ export type ServiceItem = {
   image?: string;
 };
 
+export type VehicleDetails = {
+  brand: string;
+  model: string;
+  fuel: string;
+  transmission: string;
+};
+
 export type CartItem = ServiceItem & {
   quantity: number;
 };
@@ -16,6 +23,8 @@ export type CartItem = ServiceItem & {
 interface StoreContextType {
   location: string;
   setLocation: (loc: string) => void;
+  vehicle: VehicleDetails | null;
+  setVehicle: (vehicle: VehicleDetails | null) => void;
   cart: CartItem[];
   addToCart: (service: ServiceItem) => void;
   removeFromCart: (serviceId: string) => void;
@@ -29,6 +38,7 @@ const StoreContext = createContext<StoreContextType | undefined>(undefined);
 
 export const StoreProvider = ({ children }: { children: ReactNode }) => {
   const [location, setLocation] = useState<string>('Delhi NCR');
+  const [vehicle, setVehicle] = useState<VehicleDetails | null>(null);
   const [cart, setCart] = useState<CartItem[]>([]);
 
   const addToCart = (service: ServiceItem) => {
@@ -65,7 +75,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <StoreContext.Provider value={{ location, setLocation, cart, addToCart, removeFromCart, updateQuantity, clearCart, cartTotal, cartCount }}>
+    <StoreContext.Provider value={{ location, setLocation, vehicle, setVehicle, cart, addToCart, removeFromCart, updateQuantity, clearCart, cartTotal, cartCount }}>
       {children}
     </StoreContext.Provider>
   );

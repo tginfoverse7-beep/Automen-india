@@ -435,10 +435,10 @@ export default function Home() {
           <h2 className="text-3xl md:text-4xl font-bold text-black mb-6">Ready to Experience Premium Care?</h2>
           <p className="text-xl text-black/80 mb-10">Book your service today and give your luxury car the treatment it deserves.</p>
           <Link 
-            to="/book" 
+            to="/contact" 
             className="inline-block bg-black text-white px-10 py-5 rounded-md font-bold text-lg hover:bg-gray-900 transition-colors shadow-xl"
           >
-            Schedule Appointment
+            Contact Us
           </Link>
         </div>
       </section>
