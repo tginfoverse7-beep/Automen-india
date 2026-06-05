@@ -13,6 +13,7 @@ import Contact from './pages/Contact';
 import Blogs from './pages/Blogs';
 import BlogPost from './pages/BlogPost';
 import Booking from './pages/Booking';
+import BookInspection from './pages/BookInspection';
 import { StoreProvider } from './context/StoreContext';
 
 function ScrollToTop() {
@@ -39,6 +40,7 @@ export default function App() {
             <Route path="/blogs/:id" element={<BlogPost />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/book" element={<Booking />} />
+            <Route path="/book-inspection" element={<BookInspection />} />
           </Routes>
         </Layout>
       </BrowserRouter>

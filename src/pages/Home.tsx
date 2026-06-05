@@ -164,7 +164,7 @@ export default function Home() {
             </Link>
             
             <Link 
-              to="/book" 
+              to="/book-inspection" 
               className="group flex flex-col sm:flex-row items-center justify-center bg-white hover:bg-gray-50 border-2 border-black text-black p-4 md:py-6 rounded-[16px] md:rounded-[20px] font-bold text-sm sm:text-lg md:text-xl transition-all duration-300 shadow-sm hover:shadow-md text-center"
             >
               <ClipboardCheck className="w-6 h-6 md:w-7 md:h-7 mb-2 sm:mb-0 sm:mr-3 text-black group-hover:scale-110 transition-transform" />
