@@ -57,6 +57,7 @@ export default function Services() {
   const [activeCategory, setActiveCategory] = useState(categories[0]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isAnnualPackageModalOpen, setIsAnnualPackageModalOpen] = useState(false);
   const { location, setLocation, cart, addToCart, removeFromCart, cartTotal, cartCount } = useStore();
   const navigate = useNavigate();
 
@@ -92,6 +93,58 @@ export default function Services() {
           <p className="text-lg text-gray-300 max-w-2xl">
             Choose your location, browse our expertly crafted services, and easily book your luxury car care.
           </p>
+        </div>
+      </section>
+
+      {/* Featured Service Section */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 w-full">
+        <div className="bg-white rounded-3xl shadow-lg border border-yellow-200 overflow-hidden flex flex-col md:flex-row relative">
+          <div className="absolute top-4 left-4 bg-gray-900 text-yellow-400 text-xs font-bold px-3 py-1 rounded-full border border-yellow-400 z-10 shadow-sm uppercase tracking-wider">
+            Premium Featured
+          </div>
+          <div className="md:w-5/12 h-64 md:h-auto relative">
+            <img 
+              src="https://images.unsplash.com/photo-1632733711679-524c890713d8?q=80&w=800&auto=format&fit=crop" 
+              alt="Annual Service Package" 
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-white via-white/50 to-transparent md:via-white/80 md:to-transparent"></div>
+          </div>
+          <div className="p-8 md:w-7/12 flex flex-col justify-center relative z-10 bg-gradient-to-t md:bg-gradient-to-r from-white md:from-transparent">
+            <h2 className="text-3xl font-black text-gray-900 mb-2">Annual Service Package</h2>
+            <p className="text-gray-600 mb-4 max-w-xl text-lg">Complete yearly maintenance package for optimal vehicle performance, reliability, and long-term protection.</p>
+            <p className="text-xl font-bold text-yellow-600 mb-6">Starting Price: {formatPrice(9999)}</p>
+            <div className="flex flex-col sm:flex-row gap-4">
+              {cart.find(c => c.id === 'annual-service-pkg') ? (
+                <button 
+                  disabled
+                  className="w-full sm:w-auto px-8 py-3.5 bg-gray-900 border-2 border-gray-900 text-yellow-500 rounded-xl font-bold shadow-sm flex items-center justify-center cursor-not-allowed opacity-90 transition-all text-sm sm:text-base"
+                >
+                  <Check className="w-5 h-5 mr-2 stroke-[3]" /> ADDED
+                </button>
+              ) : (
+                <button 
+                  onClick={() => handleAddItem({
+                    id: 'annual-service-pkg',
+                    name: 'Annual Service Package',
+                    price: 9999,
+                    category: 'Featured',
+                    desc: 'Complete yearly maintenance package for optimal vehicle performance, reliability, and long-term protection.',
+                    image: 'https://images.unsplash.com/photo-1632733711679-524c890713d8?q=80&w=800&auto=format&fit=crop'
+                  })}
+                  className="w-full sm:w-auto px-8 py-3.5 bg-yellow-500 hover:bg-yellow-400 text-black rounded-xl font-black transition-colors shadow-md flex items-center justify-center text-sm sm:text-base"
+                >
+                  Book Annual Service
+                </button>
+              )}
+              <button 
+                onClick={() => setIsAnnualPackageModalOpen(true)}
+                className="w-full sm:w-auto px-6 py-3.5 bg-white hover:bg-gray-50 border-2 border-gray-200 text-gray-900 rounded-xl font-bold transition-colors shadow-sm flex items-center justify-center text-sm sm:text-base"
+              >
+                What's Included
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -293,6 +346,97 @@ export default function Services() {
                     Proceed to Booking
                   </button>
                 </div>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Annual Service Package Modal */}
+      <AnimatePresence>
+        {isAnnualPackageModalOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/60 z-[60] backdrop-blur-sm"
+              onClick={() => setIsAnnualPackageModalOpen(false)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[70] w-[95%] max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+            >
+              <div className="flex justify-between items-center p-6 border-b border-gray-100 bg-gray-50">
+                <h3 className="text-xl font-bold text-gray-900">Annual Service Package Includes</h3>
+                <button
+                  onClick={() => setIsAnnualPackageModalOpen(false)}
+                  className="text-gray-400 hover:text-gray-600 transition-colors bg-white rounded-lg p-2 border border-gray-200 shadow-sm"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              
+              <div className="p-6 overflow-y-auto no-scrollbar" style={{ maxHeight: '60vh' }}>
+                <ul className="space-y-4">
+                  {[
+                    "Engine Oil Replacement",
+                    "Oil Filter Replacement",
+                    "Air Filter Cleaning/Replacement",
+                    "AC Filter Cleaning/Replacement",
+                    "Fluid Level Checks & Top-Ups",
+                    "Brake Inspection",
+                    "Battery Health Check",
+                    "Tire Health Check",
+                    "Multi-Point Vehicle Inspection",
+                    "Electrical System Check",
+                    "Cooling System Inspection",
+                    "Road Test & Performance Check"
+                  ].map((item, idx) => (
+                    <li key={idx} className="flex items-start">
+                      <div className="flex-shrink-0 mt-0.5">
+                        <Check className="w-5 h-5 text-yellow-500 stroke-[3]" />
+                      </div>
+                      <span className="ml-3 text-gray-700 font-medium">{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              
+              <div className="p-6 border-t border-gray-100 bg-gray-50 grid grid-cols-2 gap-4">
+                <button
+                  onClick={() => setIsAnnualPackageModalOpen(false)}
+                  className="py-3.5 px-4 bg-white border border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-50 transition-colors shadow-sm text-center"
+                >
+                  Close
+                </button>
+                {cart.find(c => c.id === 'annual-service-pkg') ? (
+                   <button 
+                     disabled
+                     className="py-3.5 px-4 bg-gray-900 border border-gray-900 text-yellow-500 rounded-xl font-bold shadow-sm flex items-center justify-center cursor-not-allowed opacity-90 transition-all text-sm"
+                   >
+                     <Check className="w-4 h-4 mr-1 stroke-[3]" /> ADDED
+                   </button>
+                ) : (
+                  <button
+                    onClick={() => {
+                      handleAddItem({
+                        id: 'annual-service-pkg',
+                        name: 'Annual Service Package',
+                        price: 9999,
+                        category: 'Featured',
+                        desc: 'Complete yearly maintenance package for optimal vehicle performance, reliability, and long-term protection.',
+                        image: 'https://images.unsplash.com/photo-1632733711679-524c890713d8?q=80&w=800&auto=format&fit=crop'
+                      });
+                      setIsAnnualPackageModalOpen(false);
+                    }}
+                    className="py-3.5 px-4 bg-yellow-500 hover:bg-yellow-400 text-black rounded-xl font-bold transition-colors shadow-sm text-sm"
+                  >
+                    Book Annual Service
+                  </button>
+                )}
               </div>
             </motion.div>
           </>

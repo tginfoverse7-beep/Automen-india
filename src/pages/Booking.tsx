@@ -19,6 +19,7 @@ const timeSlots = [
 export default function Booking() {
   const { cart, cartTotal, location: storeLocation, removeFromCart, clearCart } = useStore();
   const [step, setStep] = useState(1);
+  const [isOtherBrandSelected, setIsOtherBrandSelected] = useState(false);
   const [formData, setFormData] = useState({
     brand: '',
     model: '',
@@ -180,9 +181,18 @@ export default function Booking() {
                   {brands.map(brand => (
                     <button
                       key={brand}
-                      onClick={() => { updateFormData('brand', brand); nextStep(); }}
+                      onClick={() => {
+                        if (brand === 'Other') {
+                          setIsOtherBrandSelected(true);
+                          updateFormData('brand', '');
+                        } else {
+                          setIsOtherBrandSelected(false);
+                          updateFormData('brand', brand);
+                          nextStep();
+                        }
+                      }}
                       className={`p-4 rounded-xl border font-bold text-center transition-all ${
-                        formData.brand === brand 
+                        (!isOtherBrandSelected && formData.brand === brand) || (isOtherBrandSelected && brand === 'Other')
                           ? 'border-yellow-500 bg-yellow-50 text-yellow-800 ring-1 ring-yellow-500'
                           : 'border-gray-200 hover:border-yellow-300 text-gray-700 hover:shadow-sm'
                       }`}
@@ -191,6 +201,34 @@ export default function Booking() {
                     </button>
                   ))}
                 </div>
+
+                <AnimatePresence>
+                  {isOtherBrandSelected && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                      animate={{ opacity: 1, height: 'auto', marginTop: 24 }}
+                      exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                      className="overflow-hidden"
+                    >
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Custom Car Brand *</label>
+                      <input
+                        type="text"
+                        value={formData.brand}
+                        onChange={(e) => updateFormData('brand', e.target.value)}
+                        placeholder="Enter your car brand"
+                        className="w-full px-4 py-4 rounded-xl bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:bg-white transition-colors text-lg mb-4"
+                        autoFocus
+                      />
+                      <button
+                        onClick={nextStep}
+                        disabled={!formData.brand.trim()}
+                        className="w-full bg-yellow-500 disabled:opacity-50 hover:bg-yellow-400 text-black rounded-xl font-bold py-4 transition-colors text-lg"
+                      >
+                        Continue
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </motion.div>
             )}
 
