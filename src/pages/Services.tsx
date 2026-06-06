@@ -3,8 +3,9 @@ import { motion, AnimatePresence } from 'motion/react';
 import { MapPin, ShoppingCart, Plus, Minus, X, ArrowRight, ChevronRight, Check, Search, Filter } from 'lucide-react';
 import { useStore, ServiceItem } from '../context/StoreContext';
 import { Link, useNavigate } from 'react-router-dom';
+import DesktopVehicleFilter from '../components/DesktopVehicleFilter';
 
-const categories = ['Maintenance', 'Major Repairs', 'AC Repair', 'Body Shop', 'Annual Services'];
+const categories = ['Doorstep Services', 'Major Repairs', 'AC Repair', 'Body Shop', 'Annual Services'];
 
 const locations = ['Delhi NCR', 'Noida', 'Gurugram', 'Faridabad', 'Ghaziabad'];
 const carData: Record<string, string[]> = {
@@ -45,18 +46,19 @@ const carData: Record<string, string[]> = {
 const brands = Object.keys(carData);
 const fuelTypes = ['Petrol', 'Diesel', 'CNG', 'Hybrid', 'Electric'];
 const transmissions = ['Automatic', 'Manual'];
+const years = Array.from({ length: 17 }, (_, i) => (2026 - i).toString());
 
 const dbServices: ServiceItem[] = [
   // Annual Services
   { id: 'annual-service-pkg', name: 'Annual Service Package', price: 9999, category: 'Annual Services', desc: 'Complete yearly maintenance package for optimal vehicle performance, reliability, and long-term protection.', image: 'https://images.unsplash.com/photo-1632733711679-524c890713d8?q=80&w=800&auto=format&fit=crop' },
-  // Maintenance
-  { id: 'm1', name: 'Engine Oil & Filter Replacement', price: 2499, category: 'Maintenance', desc: 'Premium synthetic oil and filter replacement.', image: 'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?q=80&w=600&auto=format&fit=crop' },
-  { id: 'm2', name: 'Air Filter & AC Filter Servicing', price: 1299, category: 'Maintenance', desc: 'Clean air intake and cabin air filters.', image: 'https://images.unsplash.com/photo-1625807188730-81f7ba8a1ae8?q=80&w=600&auto=format&fit=crop' },
-  { id: 'm3', name: 'Fluid Level Checks & Top-Ups', price: 799, category: 'Maintenance', desc: 'Coolant, brake fluid, steering fluid and wiper wash.', image: 'https://images.unsplash.com/photo-1632823466669-70231920ee4b?q=80&w=600&auto=format&fit=crop' },
-  { id: 'm4', name: 'Brake System Inspection', price: 999, category: 'Maintenance', desc: 'Detailed inspection of brake pads and discs.', image: 'https://images.unsplash.com/photo-1601362840469-51e4d8d58785?q=80&w=600&auto=format&fit=crop' },
-  { id: 'm5', name: 'Tire Health Check', price: 699, category: 'Maintenance', desc: 'Tread depth, pressure, and alignment inspection.', image: 'https://images.unsplash.com/photo-1553440569-bcc63803a83d?q=80&w=600&auto=format&fit=crop' },
-  { id: 'm6', name: 'Battery & Electrical Check', price: 899, category: 'Maintenance', desc: 'Battery health, alternator charging performance.', image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?q=80&w=600&auto=format&fit=crop' },
-  { id: 'm7', name: 'Multi-Point Inspection', price: 1499, category: 'Maintenance', desc: 'Comprehensive 50-point vehicle health check.', image: 'https://images.unsplash.com/photo-1625807188730-81f7ba8a1ae8?q=80&w=600&auto=format&fit=crop' },
+  // Doorstep Services
+  { id: 'm1', name: 'Engine Oil & Filter Replacement', price: 2499, category: 'Doorstep Services', desc: 'Premium synthetic oil and filter replacement.', image: 'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?q=80&w=600&auto=format&fit=crop' },
+  { id: 'm2', name: 'Air Filter & AC Filter Servicing', price: 1299, category: 'Doorstep Services', desc: 'Clean air intake and cabin air filters.', image: 'https://images.unsplash.com/photo-1625807188730-81f7ba8a1ae8?q=80&w=600&auto=format&fit=crop' },
+  { id: 'm3', name: 'Fluid Level Checks & Top-Ups', price: 799, category: 'Doorstep Services', desc: 'Coolant, brake fluid, steering fluid and wiper wash.', image: 'https://images.unsplash.com/photo-1632823466669-70231920ee4b?q=80&w=600&auto=format&fit=crop' },
+  { id: 'm4', name: 'Brake System Inspection', price: 999, category: 'Doorstep Services', desc: 'Detailed inspection of brake pads and discs.', image: 'https://images.unsplash.com/photo-1601362840469-51e4d8d58785?q=80&w=600&auto=format&fit=crop' },
+  { id: 'm5', name: 'Tire Health Check', price: 699, category: 'Doorstep Services', desc: 'Tread depth, pressure, and alignment inspection.', image: 'https://images.unsplash.com/photo-1553440569-bcc63803a83d?q=80&w=600&auto=format&fit=crop' },
+  { id: 'm6', name: 'Battery & Electrical Check', price: 899, category: 'Doorstep Services', desc: 'Battery health, alternator charging performance.', image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?q=80&w=600&auto=format&fit=crop' },
+  { id: 'm7', name: 'Multi-Point Inspection', price: 1499, category: 'Doorstep Services', desc: 'Comprehensive 50-point vehicle health check.', image: 'https://images.unsplash.com/photo-1625807188730-81f7ba8a1ae8?q=80&w=600&auto=format&fit=crop' },
   
   // Major Repairs
   { id: 'mr1', name: 'Full Engine Overhaul & Rebuilds', price: 45000, category: 'Major Repairs', desc: 'Complete engine restoration.', image: 'https://images.unsplash.com/photo-1625807188730-81f7ba8a1ae8?q=80&w=600&auto=format&fit=crop' },
@@ -99,12 +101,13 @@ export default function Services() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isAnnualPackageModalOpen, setIsAnnualPackageModalOpen] = useState(false);
   const [isVehicleModalOpen, setIsVehicleModalOpen] = useState(false);
-  const [activeVehicleTab, setActiveVehicleTab] = useState<'Brand + Model' | 'Fuel Type' | 'Transmission'>('Brand + Model');
+  const [activeVehicleTab, setActiveVehicleTab] = useState<'Brand + Model' | 'Year' | 'Fuel Type' | 'Transmission'>('Brand + Model');
   const [expandedBrand, setExpandedBrand] = useState<string | null>(null);
   const [brandSearchQuery, setBrandSearchQuery] = useState('');
 
   const [tempBrand, setTempBrand] = useState('');
   const [tempModel, setTempModel] = useState('');
+  const [tempYear, setTempYear] = useState('');
   const [tempFuel, setTempFuel] = useState('');
   const [tempTransmission, setTempTransmission] = useState('');
 
@@ -118,6 +121,7 @@ export default function Services() {
     setVehicle({
       brand: tempBrand,
       model: tempModel,
+      year: tempYear,
       fuel: tempFuel,
       transmission: tempTransmission
     });
@@ -127,6 +131,7 @@ export default function Services() {
   const openVehicleModal = () => {
     setTempBrand(vehicle?.brand || '');
     setTempModel(vehicle?.model || '');
+    setTempYear(vehicle?.year || '');
     setTempFuel(vehicle?.fuel || '');
     setTempTransmission(vehicle?.transmission || '');
     setActiveVehicleTab('Brand + Model');
@@ -137,6 +142,7 @@ export default function Services() {
   const clearVehicleSelection = () => {
     setTempBrand('');
     setTempModel('');
+    setTempYear('');
     setTempFuel('');
     setTempTransmission('');
     setExpandedBrand(null);
@@ -175,17 +181,17 @@ export default function Services() {
         </div>
       </section>
 
-      {/* Vehicle Selection Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 w-full">
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+      {/* Vehicle Selection Section (Mobile & Tablet) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 w-full block md:hidden">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 flex flex-col items-center justify-between gap-6">
           <div className="flex-1 text-center md:text-left">
-            <h2 className="text-2xl font-bold text-gray-900 flex items-center justify-center md:justify-start mb-2">
+            <h2 className="text-2xl font-bold text-gray-900 flex items-center justify-center mb-2">
               <span className="text-2xl mr-2">🚗</span> Select Your Vehicle
             </h2>
-            <p className="text-gray-500">Choose your vehicle details to view services and pricing tailored to your car.</p>
+            <p className="text-gray-500 text-center">Choose your vehicle details to view services and pricing tailored to your car.</p>
           </div>
           
-          <div className="w-full md:w-auto min-w-[300px]">
+          <div className="w-full">
             {vehicle ? (
               <div className="bg-gray-50 border border-gray-200 p-5 rounded-xl transition-all relative">
                 <div className="flex flex-col mb-4">
@@ -216,36 +222,43 @@ export default function Services() {
         </div>
       </section>
 
-      {/* Service Category Tabs */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 w-full">
         <div className="mb-6">
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Select Your Services</h2>
           <p className="text-gray-500">Choose the services you would like to book for your vehicle.</p>
         </div>
-        <div className="flex overflow-x-auto pb-4 gap-3 hide-scrollbar scroll-smooth snap-x p-1">
-          {categories.map((cat) => (
-            <motion.button
-              whileTap={{ scale: 0.95 }}
-              whileHover={{ scale: 1.02 }}
-              key={cat}
-              onClick={() => setActiveCategory(cat)}
-              className={`snap-start whitespace-nowrap px-6 py-3 rounded-full font-bold text-sm transition-all duration-300 shadow-sm ${
-                activeCategory === cat 
-                  ? 'bg-gray-900 text-yellow-500 border border-gray-900 shadow-md ring-2 ring-gray-900/20' 
-                  : 'bg-white text-gray-500 hover:text-gray-900 hover:bg-gray-50 border border-gray-200 hover:border-gray-300'
-              }`}
-            >
-              {cat}
-            </motion.button>
-          ))}
-        </div>
-      </section>
+        
+        <div className="flex flex-col md:flex-row gap-4 md:gap-8 relative items-start">
+          {/* Left Sidebar (Vehicle Filter & Categories) */}
+          <div className="w-full md:w-64 lg:w-80 md:shrink-0 md:sticky md:top-24 z-10 flex flex-col gap-6">
+            
+            <DesktopVehicleFilter />
 
-      {/* Grid Service Cards */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 w-full overflow-hidden">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6 pb-8 pt-2 p-1">
-          <AnimatePresence mode="popLayout">
-            {filteredServices.map((service, idx) => {
+            {/* Service Category Tabs */}
+            <div className="flex md:flex-col overflow-x-auto md:overflow-visible pb-4 md:pb-0 gap-3 hide-scrollbar scroll-smooth snap-x p-1 -mx-1 md:mx-0">
+              {categories.map((cat) => (
+                <motion.button
+                  whileTap={{ scale: 0.95 }}
+                  whileHover={{ scale: 1.02 }}
+                  key={cat}
+                  onClick={() => setActiveCategory(cat)}
+                  className={`snap-start whitespace-nowrap md:whitespace-normal text-left px-6 py-3 rounded-full md:rounded-xl font-bold text-sm transition-all duration-300 shadow-sm ${
+                    activeCategory === cat 
+                      ? 'bg-gray-900 text-yellow-500 border border-gray-900 shadow-md ring-2 ring-gray-900/20' 
+                      : 'bg-white text-gray-500 hover:text-gray-900 hover:bg-gray-50 border border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  {cat}
+                </motion.button>
+              ))}
+            </div>
+          </div>
+
+          {/* Grid Service Cards */}
+          <div className="flex-1 w-full min-w-0">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 pb-8 p-1 -mx-1 md:mx-0">
+              <AnimatePresence mode="popLayout">
+                {filteredServices.map((service, idx) => {
               const inCart = cart.find(c => c.id === service.id);
               return (
                 <motion.div 
@@ -359,6 +372,8 @@ export default function Services() {
             );
           })}
           </AnimatePresence>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -614,6 +629,12 @@ export default function Services() {
                     Brand + Model
                   </button>
                   <button 
+                    onClick={() => setActiveVehicleTab('Year')}
+                    className={`p-4 text-left text-xs sm:text-sm font-bold transition-colors ${activeVehicleTab === 'Year' ? 'bg-white border-l-4 border-yellow-500 text-gray-900' : 'text-gray-500 hover:bg-gray-100'}`}
+                  >
+                    Year
+                  </button>
+                  <button 
                     onClick={() => setActiveVehicleTab('Fuel Type')}
                     className={`p-4 text-left text-xs sm:text-sm font-bold transition-colors ${activeVehicleTab === 'Fuel Type' ? 'bg-white border-l-4 border-yellow-500 text-gray-900' : 'text-gray-500 hover:bg-gray-100'}`}
                   >
@@ -676,7 +697,7 @@ export default function Services() {
                                           onClick={() => {
                                             setTempBrand(brand);
                                             setTempModel(model);
-                                            setActiveVehicleTab('Fuel Type');
+                                            setActiveVehicleTab('Year');
                                           }}
                                           className={`py-2.5 px-3 text-sm text-left rounded-lg transition-all duration-200 ${tempBrand === brand && tempModel === model ? 'bg-black text-yellow-400 font-bold shadow-md' : 'bg-white border border-gray-200 text-gray-600 hover:border-gray-400 hover:bg-gray-50'}`}
                                         >
@@ -690,6 +711,27 @@ export default function Services() {
                             </div>
                           ))}
                         </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeVehicleTab === 'Year' && (
+                    <div className="p-4">
+                      <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">Select Year</p>
+                      <div className="grid grid-cols-3 gap-3">
+                        {years.map(y => (
+                          <motion.button
+                            whileTap={{ scale: 0.95 }}
+                            key={y}
+                            onClick={() => {
+                              setTempYear(y);
+                              setActiveVehicleTab('Fuel Type');
+                            }}
+                            className={`py-3 px-3 text-center text-sm rounded-lg transition-all duration-200 ${tempYear === y ? 'bg-yellow-500 text-black font-bold shadow-md' : 'bg-white border border-gray-200 text-gray-600 hover:border-gray-400 hover:bg-gray-50'}`}
+                          >
+                            {y}
+                          </motion.button>
+                        ))}
                       </div>
                     </div>
                   )}
@@ -744,15 +786,15 @@ export default function Services() {
               {/* Bottom Sticky Button */}
               <div className="p-4 border-t border-gray-100 bg-white">
                 <motion.button
-                  whileTap={tempBrand && tempModel && tempFuel && tempTransmission ? { scale: 0.95 } : {}}
+                  whileTap={tempBrand && tempModel && tempYear && tempFuel && tempTransmission ? { scale: 0.95 } : {}}
                   onClick={saveVehicle}
-                  disabled={!tempBrand || !tempModel || !tempFuel || !tempTransmission}
+                  disabled={!tempBrand || !tempModel || !tempYear || !tempFuel || !tempTransmission}
                   className="w-full py-4 px-6 bg-black disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-white hover:bg-gray-900 rounded-xl font-bold transition-all shadow-lg flex flex-col items-center justify-center relative overflow-hidden group"
                 >
                   <span className="text-base mb-0.5">Apply Vehicle</span>
                   {tempBrand && tempModel && (
                     <span className="text-xs text-gray-300 font-normal">
-                      {tempBrand} {tempModel} {tempFuel ? `| ${tempFuel}` : ''} {tempTransmission ? `| ${tempTransmission}` : ''}
+                      {tempBrand} {tempModel} {tempYear ? `| ${tempYear}` : ''} {tempFuel ? `| ${tempFuel}` : ''} {tempTransmission ? `| ${tempTransmission}` : ''}
                     </span>
                   )}
                 </motion.button>
