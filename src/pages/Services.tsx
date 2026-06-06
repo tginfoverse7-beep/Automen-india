@@ -283,35 +283,21 @@ export default function Services() {
                   <p className="text-xs sm:text-sm text-gray-500 mb-4 line-clamp-2 md:line-clamp-none flex-grow">{service.desc}</p>
                   
                   <div className="mt-auto hidden sm:block w-32 space-y-2">
-                    <AnimatePresence mode="popLayout" initial={false}>
-                      {inCart ? (
-                        <motion.button 
-                          key="added-desktop"
-                          initial={{ opacity: 0, scale: 0.8 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0, scale: 0.8 }}
-                          transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                          disabled
-                          className="w-full py-2.5 bg-gray-900 border border-gray-900 text-yellow-500 rounded-lg font-bold shadow-inner flex items-center justify-center text-sm cursor-not-allowed opacity-100 transition-all"
-                        >
-                          <Check className="w-4 h-4 mr-1 stroke-[3]" /> ADDED
-                        </motion.button>
-                      ) : (
-                        <motion.button 
-                          key="add-desktop"
-                          whileTap={{ scale: 0.95 }}
-                          whileHover={{ scale: 1.03 }}
-                          initial={{ opacity: 0, scale: 0.8 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0, scale: 0.8 }}
-                          transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                          onClick={() => handleAddItem(service)}
-                          className="w-full py-2.5 bg-yellow-500 hover:bg-yellow-400 text-black rounded-lg font-bold transition-all shadow-sm flex items-center justify-center text-sm border border-yellow-500"
-                        >
-                          ADD
-                        </motion.button>
-                      )}
-                    </AnimatePresence>
+                    {inCart ? (
+                      <button 
+                        disabled
+                        className="w-full py-2.5 bg-gray-900 border border-gray-900 text-yellow-500 rounded-lg font-bold shadow-inner flex items-center justify-center text-sm cursor-not-allowed opacity-100 transition-all"
+                      >
+                        ADDED ✓
+                      </button>
+                    ) : (
+                      <button 
+                        onClick={() => handleAddItem(service)}
+                        className="w-full py-2.5 bg-yellow-500 hover:bg-yellow-400 text-black rounded-lg font-bold shadow-sm flex items-center justify-center text-sm border border-yellow-500 active:scale-95 hover:scale-[1.03] transition-transform duration-200"
+                      >
+                        ADD
+                      </button>
+                    )}
                     {service.id === 'annual-service-pkg' && (
                       <motion.button 
                         whileTap={{ scale: 0.95 }}
