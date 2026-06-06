@@ -12,6 +12,7 @@ export type ServiceItem = {
 export type VehicleDetails = {
   brand: string;
   model: string;
+  year: string;
   fuel: string;
   transmission: string;
 };
