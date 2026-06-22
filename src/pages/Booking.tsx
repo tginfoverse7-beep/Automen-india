@@ -1,35 +1,90 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { 
-  CheckCircle, ArrowLeft, Phone, MessageCircle, ShoppingCart, User, X
+  CheckCircle, ArrowLeft, Phone, MessageCircle, ShoppingCart, User, X, Car, Plus
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { useAuth } from '../context/AuthContext';
+import VehicleSelectorModal from '../components/VehicleSelectorModal';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '../lib/firebase';
 
 const MotionLink = motion.create(Link);
 
 export default function Booking() {
-  const { cart, cartTotal, vehicle, removeFromCart, clearCart } = useStore();
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const { cart, cartTotal, vehicle, setVehicle, removeFromCart, clearCart } = useStore();
+  const { user, signInWithGoogle } = useAuth();
+  const [submittedBooking, setSubmittedBooking] = useState<any>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isVehicleSelectorOpen, setIsVehicleSelectorOpen] = useState(false);
   const [formData, setFormData] = useState({
-    name: '',
+    name: user?.displayName || '',
     phone: '',
   });
+
+  // Update form data if user logs in
+  useEffect(() => {
+    if (user?.displayName && !formData.name) {
+      setFormData(prev => ({ ...prev, name: user.displayName as string }));
+    }
+  }, [user]);
 
   const updateFormData = (key: string, value: string) => {
     setFormData(prev => ({ ...prev, [key]: value }));
   };
 
   const isFormValid = () => {
-    return formData.name.trim() !== '' && formData.phone.trim().length >= 10 && cart.length > 0;
+    return (
+      formData.name.trim() !== '' && 
+      formData.phone.trim().length >= 10 && 
+      cart.length > 0 &&
+      vehicle !== null &&
+      vehicle.brand.trim() !== '' &&
+      vehicle.model.trim() !== '' &&
+      vehicle.year.trim() !== '' &&
+      vehicle.fuel.trim() !== '' &&
+      vehicle.transmission.trim() !== ''
+    );
   };
 
-  const submitBooking = () => {
-    // Simulate API call
-    setTimeout(() => {
-      setIsSubmitted(true);
+  const submitBooking = async () => {
+    setIsSubmitting(true);
+    try {
+      const bookingData = {
+        customer: {
+          name: formData.name,
+          phone: formData.phone,
+          email: user?.email || '',
+        },
+        vehicle: {
+          brand: vehicle?.brand || '',
+          model: vehicle?.model || '',
+          year: vehicle?.year || '',
+          fuel: vehicle?.fuel || '',
+          transmission: vehicle?.transmission || '',
+        },
+        services: cart.map(item => ({
+          id: item.id,
+          name: item.name,
+          price: item.price,
+          quantity: item.quantity
+        })),
+        totalPrice: cartTotal,
+        status: 'New Request',
+        userId: user?.uid || null,
+        createdAt: serverTimestamp(),
+      };
+      
+      await addDoc(collection(db, 'bookings'), bookingData);
+      setSubmittedBooking(bookingData);
       clearCart();
-    }, 500);
+    } catch (error: any) {
+      console.error('Error submitting booking:', error);
+      alert('Failed to submit booking: ' + (error.message || 'Please try again.'));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const formatPrice = (price: number) => {
@@ -42,7 +97,7 @@ export default function Booking() {
         
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
           <AnimatePresence mode="wait">
-            {!isSubmitted ? (
+            {!submittedBooking ? (
               <motion.div 
                 key="booking-form"
                 initial={{ opacity: 0, y: 20 }}
@@ -78,11 +133,30 @@ export default function Booking() {
                          </div>
                        ))}
                     </div>
-                    {vehicle && (
-                       <div className="pt-3 border-t border-gray-200 mb-3">
-                         <p className="text-xs text-gray-500 font-semibold mb-1">Vehicle Details</p>
-                         <p className="text-sm font-bold text-gray-900">{vehicle.brand} {vehicle.model}</p>
+                    {vehicle && vehicle.brand && vehicle.model && vehicle.year && vehicle.fuel && vehicle.transmission ? (
+                       <div className="pt-3 border-t border-gray-200 mb-3 flex justify-between items-center">
+                         <div>
+                           <p className="text-xs text-gray-500 font-semibold mb-1">Vehicle Details</p>
+                           <p className="text-sm font-bold text-gray-900">{vehicle.brand} {vehicle.model} ({vehicle.year})</p>
+                           <p className="text-xs text-gray-600">{vehicle.fuel} • {vehicle.transmission}</p>
+                         </div>
+                         <button 
+                           onClick={() => setIsVehicleSelectorOpen(true)}
+                           className="text-xs font-bold text-yellow-600 hover:text-yellow-700 underline"
+                         >
+                           Edit
+                         </button>
                        </div>
+                    ) : (
+                      <div className="pt-3 border-t border-gray-200 mb-3">
+                        <p className="text-xs text-red-500 font-semibold mb-2">Vehicle Details Required *</p>
+                        <button 
+                          onClick={() => setIsVehicleSelectorOpen(true)}
+                          className="w-full py-2 bg-yellow-50 border border-yellow-200 text-yellow-700 rounded-lg font-bold hover:bg-yellow-100 transition-colors flex items-center justify-center text-sm"
+                        >
+                          <Car className="w-4 h-4 mr-2" /> Add Vehicle Details
+                        </button>
+                      </div>
                     )}
                     <div className="flex justify-between items-center pt-3 border-t border-gray-200">
                       <span className="font-semibold text-gray-600 text-sm">Estimated Total:</span>
@@ -129,52 +203,124 @@ export default function Booking() {
                       />
                     </div>
                   </div>
+
+                  {!user && (
+                    <div className="pt-2">
+                       <button
+                         type="button"
+                         onClick={signInWithGoogle}
+                         className="w-full flex items-center justify-center space-x-2 px-4 py-3.5 rounded-xl font-bold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 transition-colors shadow-sm"
+                       >
+                         <svg className="w-5 h-5" viewBox="0 0 24 24">
+                           <path
+                             fill="currentColor"
+                             d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                           />
+                           <path
+                             fill="currentColor"
+                             d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                           />
+                           <path
+                             fill="currentColor"
+                             d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                           />
+                           <path
+                             fill="currentColor"
+                             d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                           />
+                         </svg>
+                         <span>Continue with Google</span>
+                       </button>
+                    </div>
+                  )}
                 </div>
 
                 <motion.button
                   whileTap={{ scale: 0.95 }}
                   onClick={submitBooking}
-                  disabled={!isFormValid()}
-                  className="w-full mt-8 py-4 bg-black disabled:bg-gray-300 disabled:cursor-not-allowed hover:bg-gray-900 text-white rounded-xl font-bold transition-all shadow-[0_8px_30px_rgb(0,0,0,0.12)] flex items-center justify-center text-lg hidden sm:flex"
+                  disabled={!isFormValid() || isSubmitting}
+                  className="w-full mt-8 py-4 bg-black disabled:bg-gray-300 disabled:cursor-not-allowed hover:bg-gray-900 text-white rounded-xl font-bold transition-all shadow-md flex items-center justify-center text-lg relative"
                 >
-                  Submit Booking
+                  {isSubmitting ? (
+                    <div className="flex items-center space-x-2">
+                       <span className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin"></span>
+                       <span>Processing...</span>
+                    </div>
+                  ) : (
+                    "Submit Booking"
+                  )}
                 </motion.button>
-                <div className="w-full mt-8 sm:hidden fixed bottom-4 left-4 right-4 z-50 w-[calc(100%-32px)]">
-                  <motion.button
-                    whileTap={{ scale: 0.95 }}
-                    onClick={submitBooking}
-                    disabled={!isFormValid()}
-                    className="w-full py-4 bg-black disabled:bg-gray-300 disabled:cursor-not-allowed hover:bg-gray-900 text-white rounded-xl font-bold transition-all shadow-[0_8px_30px_rgb(0,0,0,0.12)] flex items-center justify-center text-lg shadow-2xl"
-                  >
-                    Submit Booking
-                  </motion.button>
-                </div>
               </motion.div>
             ) : (
               <motion.div 
                 key="success"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="p-8 md:p-12 text-center"
+                className="p-8 md:p-12"
               >
-                <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm">
-                  <CheckCircle className="w-10 h-10 text-green-500" />
+                <div className="text-center mb-8">
+                  <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm">
+                    <CheckCircle className="w-10 h-10 text-green-500" />
+                  </div>
+                  <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">Booking Request Submitted Successfully</h2>
+                  <p className="text-gray-600 md:text-lg mb-8 leading-relaxed max-w-sm mx-auto">
+                    Your service request has been received by Automen India. Our team will review your request and contact you shortly.
+                  </p>
                 </div>
-                <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">Booking Request Submitted Successfully</h2>
-                <p className="text-gray-600 md:text-lg mb-8 leading-relaxed max-w-sm mx-auto">
-                  Thank you for choosing Automen India. Our team will contact you shortly to confirm your service and collect any additional vehicle details if required.
-                </p>
+
+                <div className="bg-gray-50 rounded-xl p-6 border border-gray-100 mb-8">
+                  <h3 className="font-bold text-gray-900 mb-4 border-b border-gray-200 pb-2">Booking Summary</h3>
+                  
+                  <div className="space-y-4 text-sm">
+                    <div>
+                      <span className="text-gray-500 font-medium block">Customer Details</span>
+                      <span className="font-bold text-gray-900">{submittedBooking.customer.name} • +91 {submittedBooking.customer.phone}</span>
+                    </div>
+                    
+                    <div>
+                      <span className="text-gray-500 font-medium block">Vehicle Details</span>
+                      <span className="font-bold text-gray-900">
+                        {submittedBooking.vehicle.brand} {submittedBooking.vehicle.model} ({submittedBooking.vehicle.year})
+                      </span>
+                    </div>
+                    
+                    <div>
+                      <span className="text-gray-500 font-medium block mb-2">Selected Services</span>
+                      <ul className="space-y-1">
+                        {submittedBooking.services.map((svc: any) => (
+                          <li key={svc.id} className="flex justify-between font-bold text-gray-900">
+                            <span>{svc.name} x{svc.quantity}</span>
+                            <span>{formatPrice(svc.price)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="border-t border-gray-200 pt-3 mt-3 flex justify-between items-center bg-yellow-50 p-3 rounded-lg border-yellow-100">
+                      <span className="font-semibold text-gray-700">Estimated Total:</span>
+                      <span className="text-xl font-black text-gray-900">₹{submittedBooking.totalPrice.toLocaleString()}</span>
+                    </div>
+                  </div>
+                </div>
                 
                 <div className="flex flex-col space-y-3 max-w-sm mx-auto">
+                  {user && (
+                    <MotionLink 
+                      whileTap={{ scale: 0.95 }}
+                      to="/my-bookings" className="w-full py-4 bg-yellow-500 text-black text-center rounded-xl font-bold hover:bg-yellow-400 transition-colors shadow-md block"
+                    >
+                      Track My Booking
+                    </MotionLink>
+                  )}
                   <MotionLink 
                     whileTap={{ scale: 0.95 }}
-                    to="/" className="w-full py-4 bg-gray-900 text-white rounded-xl font-bold hover:bg-gray-800 transition-colors shadow-md block"
+                    to="/" className={`w-full py-4 ${user ? 'bg-gray-900 text-white hover:bg-gray-800' : 'bg-yellow-500 text-black hover:bg-yellow-400'} text-center rounded-xl font-bold transition-colors shadow-md block`}
                   >
                     Back to Home
                   </MotionLink>
                   <MotionLink 
                     whileTap={{ scale: 0.95 }}
-                    to="/services" className="w-full py-4 bg-white border border-gray-200 text-gray-900 rounded-xl font-bold hover:bg-gray-50 transition-colors shadow-sm block"
+                    to="/services" className="w-full py-4 bg-white border border-gray-200 text-center text-gray-900 rounded-xl font-bold hover:bg-gray-50 transition-colors shadow-sm block"
                   >
                     Book Another Service
                   </MotionLink>
@@ -183,6 +329,17 @@ export default function Booking() {
             )}
           </AnimatePresence>
         </div>
+
+        <VehicleSelectorModal 
+          isOpen={isVehicleSelectorOpen}
+          onClose={() => setIsVehicleSelectorOpen(false)}
+          onApply={(v) => {
+            setVehicle(v);
+            setIsVehicleSelectorOpen(false);
+          }}
+          initialVehicle={vehicle || undefined}
+          requireYear={true}
+        />
 
       </div>
     </div>

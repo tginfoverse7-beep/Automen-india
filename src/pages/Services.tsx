@@ -1,99 +1,23 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { MapPin, ShoppingCart, Plus, Minus, X, ArrowRight, ChevronRight, Check, Search, Filter } from 'lucide-react';
 import { useStore, ServiceItem } from '../context/StoreContext';
 import { Link, useNavigate } from 'react-router-dom';
 import DesktopVehicleFilter from '../components/DesktopVehicleFilter';
+import { carData, brands } from '../lib/carData';
+import { db } from '../lib/firebase';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
+
+import { dbServices } from '../lib/services';
+import EditableImage from '../components/EditableImage';
 
 const categories = ['Doorstep Services', 'Major Repairs', 'AC Repair', 'Body Shop', 'Annual Services'];
 
 const locations = ['Delhi NCR', 'Noida', 'Gurugram', 'Faridabad', 'Ghaziabad'];
-const carData: Record<string, string[]> = {
-  'Maruti Suzuki': ['Swift', 'Baleno', 'Dzire', 'Wagon R', 'Brezza', 'Ertiga', 'Fronx', 'Grand Vitara'],
-  'Hyundai': ['i10', 'i20', 'Aura', 'Verna', 'Venue', 'Creta', 'Alcazar', 'Tucson'],
-  'Tata': ['Tiago', 'Tigor', 'Nexon', 'Punch', 'Altroz', 'Harrier', 'Safari', 'Curvv'],
-  'Honda': ['Amaze', 'City', 'Elevate', 'Jazz', 'WR-V', 'Civic', 'Accord'],
-  'Kia': ['Sonet', 'Seltos', 'Carens', 'Syros', 'Carnival', 'EV6'],
-  'Mahindra': ['XUV 3XO', 'Bolero', 'Scorpio-N', 'XUV700', 'Thar', 'XUV400', 'Marazzo'],
-  'Renault': ['Kwid', 'Triber', 'Kiger', 'Duster', 'Captur'],
-  'Ford': ['Figo', 'Aspire', 'Ecosport', 'Endeavour', 'Freestyle'],
-  'Toyota': ['Glanza', 'Taisor', 'Urban Cruiser Hyryder', 'Innova Crysta', 'Innova Hycross', 'Fortuner', 'Camry', 'Vellfire'],
-  'Nissan': ['Magnite', 'Kicks', 'Sunny', 'Terrano', 'X-Trail'],
-  'Volkswagen': ['Polo', 'Virtus', 'Taigun', 'Vento', 'Tiguan'],
-  'Skoda': ['Slavia', 'Kushaq', 'Octavia', 'Superb', 'Kylaq', 'Kodiaq'],
-  'MG Motors': ['Comet EV', 'Windsor EV', 'Astor', 'Hector', 'Hector Plus', 'Gloster'],
-  'Mercedes-Benz': ['A-Class', 'C-Class', 'E-Class', 'S-Class', 'GLA', 'GLB', 'GLC', 'GLS'],
-  'Datsun': ['redi-GO', 'GO', 'GO+'],
-  'BMW': ['2 Series', '3 Series', '5 Series', '7 Series', 'X1', 'X3', 'X5', 'X7'],
-  'Audi': ['A4', 'A6', 'A8', 'Q3', 'Q5', 'Q7', 'Q8'],
-  'Jeep': ['Compass', 'Meridian', 'Wrangler', 'Grand Cherokee'],
-  'Lexus': ['ES', 'NX', 'RX', 'LX', 'LS'],
-  'BYD': ['Atto 3', 'Seal', 'e6', 'Sealion 7'],
-  'Chevrolet': ['Spark', 'Beat', 'Sail', 'Cruze', 'Tavera', 'Captiva'],
-  'Citroen': ['C3', 'C3 Aircross', 'Basalt', 'C5 Aircross'],
-  'Fiat': ['Punto', 'Linea', 'Avventura', 'Abarth Punto'],
-  'Force Motors': ['Gurkha', 'Trax', 'Urbania', 'Traveller'],
-  'Isuzu': ['D-Max', 'MU-X', 'Hi-Lander'],
-  'Jaguar': ['XE', 'XF', 'XJ', 'F-Pace', 'E-Pace', 'I-Pace'],
-  'Land Rover': ['Defender', 'Discovery', 'Discovery Sport', 'Range Rover Evoque', 'Range Rover Velar', 'Range Rover Sport', 'Range Rover'],
-  'Mini': ['Cooper', 'Cooper S', 'Countryman', 'Clubman', 'Convertible'],
-  'Mitsubishi': ['Pajero', 'Outlander', 'Cedia', 'Lancer', 'Montero'],
-  'Porsche': ['718 Cayman', '718 Boxster', 'Cayenne', 'Macan', 'Panamera', 'Taycan', '911'],
-  'Volvo': ['XC40', 'XC60', 'XC90', 'S90', 'S60', 'EX30', 'EX40'],
-  'Other': []
-};
 
-const brands = Object.keys(carData);
 const fuelTypes = ['Petrol', 'Diesel', 'CNG', 'Hybrid', 'Electric'];
 const transmissions = ['Automatic', 'Manual'];
 const years = Array.from({ length: 17 }, (_, i) => (2026 - i).toString());
-
-const dbServices: ServiceItem[] = [
-  // Annual Services
-  { id: 'annual-service-pkg', name: 'Annual Service Package', price: 9999, category: 'Annual Services', desc: 'Complete yearly maintenance package for optimal vehicle performance, reliability, and long-term protection.', image: 'https://images.unsplash.com/photo-1632733711679-524c890713d8?q=80&w=800&auto=format&fit=crop' },
-  // Doorstep Services
-  { id: 'm1', name: 'Engine Oil & Filter Replacement', price: 2499, category: 'Doorstep Services', desc: 'Premium synthetic oil and filter replacement.', image: 'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?q=80&w=600&auto=format&fit=crop' },
-  { id: 'm2', name: 'Air Filter & AC Filter Servicing', price: 1299, category: 'Doorstep Services', desc: 'Clean air intake and cabin air filters.', image: 'https://images.unsplash.com/photo-1625807188730-81f7ba8a1ae8?q=80&w=600&auto=format&fit=crop' },
-  { id: 'm3', name: 'Fluid Level Checks & Top-Ups', price: 799, category: 'Doorstep Services', desc: 'Coolant, brake fluid, steering fluid and wiper wash.', image: 'https://images.unsplash.com/photo-1632823466669-70231920ee4b?q=80&w=600&auto=format&fit=crop' },
-  { id: 'm4', name: 'Brake System Inspection', price: 999, category: 'Doorstep Services', desc: 'Detailed inspection of brake pads and discs.', image: 'https://images.unsplash.com/photo-1601362840469-51e4d8d58785?q=80&w=600&auto=format&fit=crop' },
-  { id: 'm5', name: 'Tire Health Check', price: 699, category: 'Doorstep Services', desc: 'Tread depth, pressure, and alignment inspection.', image: 'https://images.unsplash.com/photo-1553440569-bcc63803a83d?q=80&w=600&auto=format&fit=crop' },
-  { id: 'm6', name: 'Battery & Electrical Check', price: 899, category: 'Doorstep Services', desc: 'Battery health, alternator charging performance.', image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?q=80&w=600&auto=format&fit=crop' },
-  { id: 'm7', name: 'Multi-Point Inspection', price: 1499, category: 'Doorstep Services', desc: 'Comprehensive 50-point vehicle health check.', image: 'https://images.unsplash.com/photo-1625807188730-81f7ba8a1ae8?q=80&w=600&auto=format&fit=crop' },
-  
-  // Major Repairs
-  { id: 'mr1', name: 'Full Engine Overhaul & Rebuilds', price: 45000, category: 'Major Repairs', desc: 'Complete engine restoration.', image: 'https://images.unsplash.com/photo-1625807188730-81f7ba8a1ae8?q=80&w=600&auto=format&fit=crop' },
-  { id: 'mr2', name: 'Transmission Repair & Replacement', price: 35000, category: 'Major Repairs', desc: 'Automatic & manual gearbox fixes.', image: 'https://images.unsplash.com/photo-1601362840469-51e4d8d58785?q=80&w=600&auto=format&fit=crop' },
-  { id: 'mr3', name: 'Clutch Overhaul & Replacement', price: 18000, category: 'Major Repairs', desc: 'Restore power delivery and smooth shifting.', image: 'https://images.unsplash.com/photo-1553440569-bcc63803a83d?q=80&w=600&auto=format&fit=crop' },
-  { id: 'mr4', name: 'Suspension & Steering Repairs', price: 12000, category: 'Major Repairs', desc: 'Shocks, struts, tie rods and bushes.', image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?q=80&w=600&auto=format&fit=crop' },
-  { id: 'mr5', name: 'Brake System Overhauls', price: 8500, category: 'Major Repairs', desc: 'Discs skimming and performance pads.', image: 'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?q=80&w=600&auto=format&fit=crop' },
-  { id: 'mr6', name: 'ECU Diagnostics & Electrical Repairs', price: 6500, category: 'Major Repairs', desc: 'Resolve complex dashboard error lights.', image: 'https://images.unsplash.com/photo-1632823466669-70231920ee4b?q=80&w=600&auto=format&fit=crop' },
-  { id: 'mr7', name: 'Drivetrain Repairs', price: 20000, category: 'Major Repairs', desc: 'Axle, driveshaft and differential service.', image: 'https://images.unsplash.com/photo-1625807188730-81f7ba8a1ae8?q=80&w=600&auto=format&fit=crop' },
-  { id: 'mr8', name: 'Cooling System Overhauls', price: 9000, category: 'Major Repairs', desc: 'Radiator cleaning and water pump replacement.', image: 'https://images.unsplash.com/photo-1553440569-bcc63803a83d?q=80&w=600&auto=format&fit=crop' },
-
-  // AC Repair
-  { id: 'a1', name: 'AC Service', price: 1999, category: 'AC Repair', desc: 'AC vent cleaning and filter replacement.', image: 'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?q=80&w=600&auto=format&fit=crop' },
-  { id: 'a2', name: 'AC Gas Refill', price: 2499, category: 'AC Repair', desc: 'Leakage test and premium coolant refill.', image: 'https://images.unsplash.com/photo-1625807188730-81f7ba8a1ae8?q=80&w=600&auto=format&fit=crop' },
-  { id: 'a3', name: 'AC Repair', price: 4999, category: 'AC Repair', desc: 'Compressor, condenser and evaporator fixes.', image: 'https://images.unsplash.com/photo-1601362840469-51e4d8d58785?q=80&w=600&auto=format&fit=crop' },
-
-  // Detailing
-  { id: 'd1', name: 'Basic Detailing', price: 2999, category: 'Detailing', desc: 'Wash, wax, and interior vacuuming.', image: 'https://images.unsplash.com/photo-1601362840469-51e4d8d58785?q=80&w=600&auto=format&fit=crop' },
-  { id: 'd2', name: 'Premium Detailing', price: 6999, category: 'Detailing', desc: 'Showroom shine with premium compounds.', image: 'https://images.unsplash.com/photo-1632823466669-70231920ee4b?q=80&w=600&auto=format&fit=crop' },
-  { id: 'd3', name: 'Interior Detailing', price: 3999, category: 'Detailing', desc: 'Deep leather cleaning, odor removal.', image: 'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?q=80&w=600&auto=format&fit=crop' },
-  { id: 'd4', name: 'Exterior Detailing', price: 3499, category: 'Detailing', desc: 'Paint correction and protective coating.', image: 'https://images.unsplash.com/photo-1625807188730-81f7ba8a1ae8?q=80&w=600&auto=format&fit=crop' },
-
-  // Body Shop
-  { id: 'b1', name: 'Dent & Scratch Removal', price: 2500, category: 'Body Shop', desc: 'Dry denting and touch-ups.', image: 'https://images.unsplash.com/photo-1553440569-bcc63803a83d?q=80&w=600&auto=format&fit=crop' },
-  { id: 'b2', name: 'Accidental Damage Repair', price: 15000, category: 'Body Shop', desc: 'Extensive bodywork alignment and repair.', image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?q=80&w=600&auto=format&fit=crop' },
-  { id: 'b3', name: 'Bumper Repair/Replacement', price: 5000, category: 'Body Shop', desc: 'Bumper plastic welding and repainting.', image: 'https://images.unsplash.com/photo-1601362840469-51e4d8d58785?q=80&w=600&auto=format&fit=crop' },
-  { id: 'b4', name: 'Panel Replacement', price: 7500, category: 'Body Shop', desc: 'Door and fender replacement and repainting.', image: 'https://images.unsplash.com/photo-1625807188730-81f7ba8a1ae8?q=80&w=600&auto=format&fit=crop' },
-  { id: 'b5', name: 'Rust Removal', price: 2999, category: 'Body Shop', desc: 'Underbody anti-rust treatments.', image: 'https://images.unsplash.com/photo-1632823466669-70231920ee4b?q=80&w=600&auto=format&fit=crop' },
-  { id: 'b6', name: 'Headlight Restoration', price: 1499, category: 'Body Shop', desc: 'Remove haze and improve night visibility.', image: 'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?q=80&w=600&auto=format&fit=crop' },
-  { id: 'b7', name: 'Alloy Wheel Repair', price: 2999, category: 'Body Shop', desc: 'Fix curb rash and re-polishing alloys.', image: 'https://images.unsplash.com/photo-1625807188730-81f7ba8a1ae8?q=80&w=600&auto=format&fit=crop' },
-  { id: 'b8', name: 'Full Body Paint/Repaint', price: 55000, category: 'Body Shop', desc: 'Showroom finish premium paint booths.', image: 'https://images.unsplash.com/photo-1553440569-bcc63803a83d?q=80&w=600&auto=format&fit=crop' },
-
-  // Insurance
-  { id: 'i1', name: 'Insurance Claim Support', price: 0, category: 'Insurance', desc: 'Hassle-free paperwork and surveyor negotiation.', image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?q=80&w=600&auto=format&fit=crop' },
-];
 
 export default function Services() {
   const [activeCategory, setActiveCategory] = useState(categories[0]);
@@ -114,8 +38,56 @@ export default function Services() {
   const { location, setLocation, vehicle, setVehicle, cart, addToCart, removeFromCart, cartTotal, cartCount } = useStore();
   const navigate = useNavigate();
 
-  const filteredServices = dbServices
-    .filter(service => service.category === activeCategory);
+  const [dynamicPrices, setDynamicPrices] = useState<Record<string, number>>({});
+  const [dynamicImages, setDynamicImages] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let unsubscribeSettings = onSnapshot(doc(db, 'settings', 'services'), (docSnap) => {
+      if (docSnap.exists() && docSnap.data().images) {
+        setDynamicImages(docSnap.data().images);
+      } else {
+        setDynamicImages({});
+      }
+    }, (error) => {
+      console.error("Error fetching dynamic images:", error);
+    });
+
+    let unsubscribePrices: () => void;
+    if (vehicle?.brand && vehicle?.model) {
+      try {
+        const docId = `${vehicle.brand}_${vehicle.model}`.replace(/\s+/g, '_');
+        const docRef = doc(db, 'servicePrices', docId);
+        unsubscribePrices = onSnapshot(docRef, (docSnap) => {
+          if (docSnap.exists() && docSnap.data().prices) {
+            setDynamicPrices(docSnap.data().prices);
+          } else {
+            setDynamicPrices({});
+          }
+        }, (error) => {
+          console.error("Error fetching dynamic prices:", error);
+          setDynamicPrices({});
+        });
+      } catch (error) {
+        console.error("Error setting up dynamic price listener:", error);
+        setDynamicPrices({});
+      }
+    } else {
+      setDynamicPrices({});
+    }
+    
+    return () => {
+      if (unsubscribeSettings) unsubscribeSettings();
+      if (unsubscribePrices) unsubscribePrices();
+    };
+  }, [vehicle?.brand, vehicle?.model]);
+
+  const displayServices = dbServices.map(svc => ({
+    ...svc,
+    price: dynamicPrices[svc.id] !== undefined ? dynamicPrices[svc.id] : svc.price,
+    image: dynamicImages[svc.id] || svc.image
+  }));
+
+  const filteredServices = displayServices.filter(service => service.category === activeCategory);
 
   const saveVehicle = () => {
     setVehicle({
@@ -256,7 +228,7 @@ export default function Services() {
 
           {/* Grid Service Cards */}
           <div className="flex-1 w-full min-w-0">
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 pb-8 p-1 -mx-1 md:mx-0">
+            <div className="grid grid-cols-1 gap-6 pb-8 p-1 -mx-1 md:mx-0">
               <AnimatePresence mode="popLayout">
                 {filteredServices.map((service, idx) => {
               const inCart = cart.find(c => c.id === service.id);
@@ -311,9 +283,18 @@ export default function Services() {
                   </div>
                 </div>
                 
-                <div className="w-[40%] sm:w-1/3 relative shrink-0 p-3 sm:p-0 flex flex-col items-center justify-center sm:block">
-                  <div className="relative w-full aspect-square sm:aspect-auto sm:absolute sm:inset-0 bg-gray-100 rounded-xl sm:rounded-none overflow-hidden">
-                    <img src={service.image} alt={service.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 hover:scale-105" />
+                <div className="w-[40%] sm:w-1/3 relative shrink-0 p-3 flex flex-col items-center justify-center">
+                  <div className="relative w-full aspect-square bg-gray-100 rounded-xl overflow-hidden shadow-sm">
+                    <EditableImage 
+                      imageId={service.id}
+                      defaultImage={service.image} 
+                      alt={service.name} 
+                      wrapperClassName="w-full h-full"
+                      imageClassName="hover:scale-105 transition-transform duration-700"
+                      collectionName="settings"
+                      documentName="services"
+                      objectKey="images"
+                    />
                   </div>
                   
                   <div className="w-full sm:hidden relative z-10 -mt-3.5 px-1 flex flex-col gap-2 mb-2">
@@ -676,7 +657,7 @@ export default function Services() {
                                     className="border-t border-gray-100 bg-gray-50 overflow-hidden"
                                   >
                                     <div className="p-3 grid grid-cols-2 gap-2">
-                                      {carData[brand]?.map(model => (
+                                      {(carData[brand] || ['Other']).map(model => (
                                         <motion.button
                                           whileTap={{ scale: 0.95 }}
                                           key={model}

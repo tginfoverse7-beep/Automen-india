@@ -1,0 +1,37 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      // NOTE: request.auth.token.email_verified could also be checked
+      return request.auth != null && (
+        request.auth.token.email == 'admin@automenindia.com' ||
+        request.auth.token.email == 'tg.infoverse7@gmail.com'
+      );
+    }
+
+    match /bookings/{bookingId} {
+      allow create: if true; // Open to all for now
+      allow read, update, delete: if true; // Admin accessible from client
+    }
+    
+    match /blogs/{blogId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /settings/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /servicePrices/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

@@ -6,6 +6,8 @@ import regeneratedImg1780383842783 from '../assets/images/regenerated_image_1780
 import regeneratedImg1780388768452 from '../assets/images/regenerated_image_1780388768452.png';
 import acRepairImg1780389310610 from '../assets/images/ac_repair_mechanic_1780389310610.png';
 
+import EditableImage from '../components/EditableImage';
+
 const MotionLink = motion.create(Link);
 
 const carouselSlides = [
@@ -25,19 +27,14 @@ const carouselSlides = [
     image: acRepairImg1780389310610,
   },
   {
-    title: 'Premium Detailing',
-    desc: 'Interior and exterior detailing for showroom-like shine. Deep cleaning, leather care, and polishing to restore your car\'s pristine beauty.',
-    image: 'https://images.unsplash.com/photo-1601362840469-51e4d8d58785?q=80&w=2940&auto=format&fit=crop',
-  },
-  {
     title: 'Body Shop',
     desc: 'Dent, paint and accident repair services. Precision dent removal with exact color-matching paint using OEM-grade technology.',
     image: 'https://images.unsplash.com/photo-1553440569-bcc63803a83d?q=80&w=2825&auto=format&fit=crop',
   },
   {
-    title: 'Insurance Claim',
-    desc: 'Hassle-free insurance assistance and claim processing. We handle the paperwork and coordinate with major providers for cashless repairs.',
-    image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?q=80&w=2940&auto=format&fit=crop',
+    title: 'Annual Services',
+    desc: 'Comprehensive yearly maintenance plans. Regular check-ups, fluid replacements, and full system diagnostics to ensure longevity.',
+    image: 'https://images.unsplash.com/photo-1625047509248-ec889cbff17f?q=80&w=2938&auto=format&fit=crop',
   }
 ];
 
@@ -104,15 +101,15 @@ export default function Home() {
             alt="Luxury Car Garage" 
             className="w-full h-full object-cover opacity-30"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-gray-900 via-gray-900/80 to-transparent"></div>
+          <div className="absolute inset-0 bg-gradient-to-r from-gray-900 via-gray-900/80 to-transparent pointer-events-none"></div>
         </div>
         
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-40">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-40 pointer-events-none">
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="max-w-2xl"
+            className="max-w-2xl pointer-events-auto"
           >
             <h1 className="text-5xl md:text-6xl font-bold tracking-tight mb-6">
               Luxury Car Care, <br />
@@ -312,11 +309,12 @@ export default function Home() {
                 </div>
                 
                 <div className="relative h-64 md:h-96 lg:h-[500px] overflow-hidden">
-                  <div className="absolute inset-0 bg-yellow-500/10 z-10 transition-colors duration-300"></div>
-                  <img 
-                    src={carouselSlides[currentSlide].image} 
+                  <div className="absolute inset-0 bg-yellow-500/10 z-10 transition-colors duration-300 pointer-events-none"></div>
+                  <EditableImage 
+                    imageId={`home-carousel-${currentSlide}`}
+                    defaultImage={carouselSlides[currentSlide].image} 
                     alt={carouselSlides[currentSlide].title} 
-                    className="w-full h-full object-cover"
+                    wrapperClassName="w-full h-full"
                   />
                 </div>
               </motion.div>

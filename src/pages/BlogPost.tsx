@@ -1,20 +1,86 @@
+import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useParams, Link } from 'react-router-dom';
 import { Calendar, Clock, User, ChevronLeft } from 'lucide-react';
-import { blogPosts } from '../data/blogs';
+import { doc, onSnapshot, collection, query, where, limit, getDocs } from 'firebase/firestore';
+import { db } from '../lib/firebase';
+import { Blog } from './AdminBlogs';
 
 export default function BlogPost() {
   const { id } = useParams<{ id: string }>();
-  const post = blogPosts.find(p => p.id === id) || blogPosts[0]; // fallback to first post if not found
+  const [post, setPost] = useState<Blog | null>(null);
+  const [relatedPosts, setRelatedPosts] = useState<Blog[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const relatedPosts = blogPosts.filter(p => p.id !== post.id).slice(0, 3);
+  useEffect(() => {
+    if (!id) return;
+    const docRef = doc(db, 'blogs', id);
+    const unsubscribe = onSnapshot(docRef, async (docSnap) => {
+      if (docSnap.exists()) {
+        const blogData = { id: docSnap.id, ...docSnap.data() } as Blog;
+        setPost(blogData);
+        
+        // Fetch related posts
+        try {
+          const q = query(
+            collection(db, 'blogs'),
+            limit(20)
+          );
+          const relatedSnap = await getDocs(q);
+          const fetchedRelated: Blog[] = [];
+          relatedSnap.forEach((d) => {
+            const data = { id: d.id, ...d.data() } as Blog;
+            if (d.id !== id && data.status === 'published' && data.category === blogData.category) {
+              fetchedRelated.push(data);
+            }
+          });
+          setRelatedPosts(fetchedRelated.slice(0, 3));
+        } catch (error) {
+          console.error("Error fetching related document:", error);
+        }
+      } else {
+        setPost(null);
+      }
+      setLoading(false);
+    }, (error) => {
+      console.error("Error fetching document:", error);
+      setLoading(false);
+    });
+    
+    return () => unsubscribe();
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex flex-col pt-24 pb-12 items-center justify-center">
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-yellow-500"></div>
+      </div>
+    );
+  }
+
+  if (!post) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex flex-col pt-24 pb-12 items-center justify-center text-center">
+        <h2 className="text-2xl font-bold mb-4">Blog Post Not Found</h2>
+        <Link to="/blogs" className="text-yellow-600 hover:underline">Return to Blogs</Link>
+      </div>
+    );
+  }
+
+  const formatDate = (ts: number) => {
+    return new Intl.DateTimeFormat('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    }).format(new Date(ts));
+  };
 
   return (
     <div className="flex flex-col bg-white">
       {/* Banner */}
       <div className="relative h-[400px] md:h-[500px]">
         <img 
-          src={post.image} 
+          src={post.imageUrl} 
           alt={post.title} 
           className="w-full h-full object-cover"
         />
@@ -34,8 +100,8 @@ export default function BlogPost() {
               
               <div className="flex flex-wrap items-center justify-center text-gray-200 text-sm md:text-base space-x-6">
                 <span className="flex items-center"><User className="w-5 h-5 mr-2" />{post.author}</span>
-                <span className="flex items-center"><Calendar className="w-5 h-5 mr-2" />{post.date}</span>
-                <span className="flex items-center"><Clock className="w-5 h-5 mr-2" />{post.readTime}</span>
+                <span className="flex items-center"><Calendar className="w-5 h-5 mr-2" />{formatDate(post.createdAt)}</span>
+                <span className="flex items-center"><Clock className="w-5 h-5 mr-2" />5 min read</span>
               </div>
             </motion.div>
           </div>
@@ -50,26 +116,15 @@ export default function BlogPost() {
         
         <article className="max-w-none text-gray-700 leading-relaxed text-lg space-y-6">
           <p className="text-xl font-medium text-gray-900 leading-normal mb-8">
-            {post.excerpt}
+            {post.description}
           </p>
           
-          <p>
-            {post.content}
-          </p>
-          <p>
-            Luxury car care goes beyond just washing and wiping; it extends to understanding the intricate engineering beneath the hood and the delicate premium materials used in the interior. In Delhi NCR, where the weather can be harsh on vehicles, regular maintenance becomes even more critical. From searing heat that damages paint and interior trim to dusty roads that clog filters, your luxury vehicle needs specialized attention.
-          </p>
-          <p>
-            Doorstep maintenance provides unparalleled convenience. Imagine continuing your workday or relaxing at home while factory-trained expert technicians work on your car right in your driveway, utilizing OEM-grade tools and parts. This method ensures transparency — you can oversee every step of the process. Whether it is an oil service, brake pad replacement, or a comprehensive diagnostic scan, professionals handle it with utmost care.
-          </p>
-          <h3 className="text-2xl font-bold text-gray-900 mt-10 mb-4">Why Trust Specialists?</h3>
-          <p>
-            European and luxury vehicles have sophisticated onboard computers and complex sensor networks. A generic mechanic might miss critical software updates or utilize subpar replacement parts, leading to more extensive damage over time. By trusting dedicated luxury car specialists, you guarantee that your car's warranty remains intact and it runs exactly as the engineers intended.
-          </p>
+          <div className="markdown-body" dangerouslySetInnerHTML={{ __html: post.content }} />
         </article>
       </section>
 
       {/* Related Blogs */}
+      {relatedPosts.length > 0 && (
       <section className="bg-gray-50 py-20 border-t border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="text-3xl font-bold text-gray-900 mb-10 text-center">Related Articles</h2>
@@ -81,7 +136,7 @@ export default function BlogPost() {
                 className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden group hover:shadow-md transition-all h-full flex flex-col"
               >
                 <div className="h-48 overflow-hidden relative">
-                  <img src={relatedPost.image} alt={relatedPost.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <img src={relatedPost.imageUrl} alt={relatedPost.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                   <div className="absolute top-3 left-3 bg-black text-white px-2.5 py-1 text-xs font-bold rounded">
                     {relatedPost.category}
                   </div>
@@ -91,7 +146,7 @@ export default function BlogPost() {
                     {relatedPost.title}
                   </h3>
                   <div className="text-gray-500 text-sm mt-auto flex items-center">
-                    <Calendar className="w-4 h-4 mr-1.5" />{relatedPost.date}
+                    <Calendar className="w-4 h-4 mr-1.5" />{formatDate(relatedPost.createdAt)}
                   </div>
                 </div>
               </Link>
@@ -99,6 +154,7 @@ export default function BlogPost() {
           </div>
         </div>
       </section>
+      )}
 
       {/* Hero CTA */}
       <section className="bg-yellow-400 py-20 text-center">

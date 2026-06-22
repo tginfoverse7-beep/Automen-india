@@ -2,24 +2,9 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronDown, ChevronRight, Search, Car } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { brands, carData } from '../lib/carData';
 
-const brands = ['Maruti Suzuki', 'Hyundai', 'Tata', 'Honda', 'Kia', 'Mahindra', 'Renault', 'Ford', 'Toyota', 'Nissan', 'Volkswagen', 'Skoda', 'MG Motors', 'Mercedes-Benz', 'Datsun', 'BMW', 'Audi', 'Jeep', 'Lexus', 'BYD', 'Chevrolet', 'Citroen', 'Fiat', 'Force Motors', 'Isuzu', 'Jaguar', 'Land Rover', 'Mini', 'Mitsubishi', 'Porsche', 'Volvo', 'Other'];
 const years = Array.from({ length: 17 }, (_, i) => (2026 - i).toString());
-
-const carData: Record<string, string[]> = {
-  'Maruti Suzuki': ['Swift', 'Baleno', 'Brezza', 'Dzire', 'Ertiga', 'Wagon R', 'Alto K10', 'Fronx', 'Grand Vitara', 'Jimny'],
-  'Hyundai': ['Creta', 'Venue', 'i20', 'Grand i10 Nios', 'Verna', 'Tucson', 'Alcazar', 'Exter'],
-  'Tata': ['Nexon', 'Punch', 'Harrier', 'Safari', 'Tiago', 'Altroz', 'Tigor'],
-  'Mahindra': ['Scorpio-N', 'XUV700', 'Thar', 'Bolero', 'XUV300', 'Scorpio Classic'],
-  'Honda': ['City', 'Amaze', 'Elevate'],
-  'Toyota': ['Fortuner', 'Innova Crysta', 'Innova Hycross', 'Glanza', 'Urban Cruiser Hyryder'],
-  'Kia': ['Seltos', 'Sonet', 'Carens'],
-  'Mercedes-Benz': ['C-Class', 'E-Class', 'GLC', 'GLE', 'S-Class', 'GLA', 'A-Class'],
-  'BMW': ['3 Series', '5 Series', 'X1', 'X3', 'X5', '7 Series', 'X7'],
-  'Audi': ['A4', 'A6', 'Q3', 'Q5', 'Q7', 'Q8', 'A8 L'],
-  'Volvo': ['XC40', 'XC60', 'XC90', 'S60', 'S90'],
-  'Porsche': ['Macan', 'Cayenne', 'Panamera', '911', 'Taycan']
-};
 
 const fuelTypes = ['Petrol', 'Diesel', 'CNG', 'Electric', 'Hybrid'];
 const transmissions = ['Manual', 'Automatic'];

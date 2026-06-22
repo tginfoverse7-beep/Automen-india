@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { Target, Users, MapPin, Award } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import EditableImage from '../components/EditableImage';
 
 export default function About() {
   return (
@@ -30,10 +31,12 @@ export default function About() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-16 items-center">
           <div className="relative">
             <div className="absolute inset-0 bg-yellow-500/20 translate-x-4 -translate-y-4 rounded-xl -z-10 blur-xl"></div>
-            <img 
-              src="https://images.unsplash.com/photo-1580273916550-e323be2ae537?q=80&w=2960&auto=format&fit=crop" 
+            <EditableImage 
+              imageId="about-hero"
+              defaultImage="https://images.unsplash.com/photo-1580273916550-e323be2ae537?q=80&w=2960&auto=format&fit=crop" 
               alt="Automen Garage Facility" 
-              className="rounded-xl shadow-2xl object-cover h-[500px] w-full"
+              wrapperClassName="h-[500px] w-full"
+              imageClassName="rounded-xl shadow-2xl"
             />
           </div>
           <div>
