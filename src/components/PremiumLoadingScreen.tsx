@@ -73,8 +73,8 @@ export default function PremiumLoadingScreen() {
                 transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
                 className="absolute inset-0 bg-yellow-400 rounded-full blur-3xl opacity-30"
               />
-              <div className="flex items-center text-5xl sm:text-6xl font-black tracking-tight text-gray-900 relative z-10 drop-shadow-sm">
-                <svg width="66" height="36" viewBox="0 0 44 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="mr-3 mt-1.5">
+              <div className="flex items-center text-4xl sm:text-6xl font-black tracking-tight text-gray-900 relative z-10 drop-shadow-sm">
+                <svg viewBox="0 0 44 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-12 sm:w-16 h-auto mr-2 sm:mr-3 mt-1 sm:mt-1.5">
                   <g transform="skewX(-20)">
                     <rect x="10" y="0" width="30" height="6" fill="#FFC000"/>
                     <rect x="10" y="9" width="30" height="6" fill="#FFC000"/>
@@ -112,7 +112,7 @@ export default function PremiumLoadingScreen() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.7, duration: 0.8 }}
-              className="mt-8 text-gray-800 font-medium tracking-[0.2em] text-xs uppercase"
+              className="mt-8 text-gray-800 font-medium tracking-[0.15em] sm:tracking-[0.2em] text-[10px] sm:text-xs uppercase text-center px-4"
             >
               Preparing Your Premium Car Care Experience...
             </motion.p>
