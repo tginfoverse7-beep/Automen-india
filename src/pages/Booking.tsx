@@ -13,7 +13,7 @@ import { db } from '../lib/firebase';
 const MotionLink = motion.create(Link);
 
 export default function Booking() {
-  const { cart, cartTotal, vehicle, setVehicle, removeFromCart, clearCart } = useStore();
+  const { cart, cartTotal, vehicle, setVehicle, removeFromCart, clearCart, location } = useStore();
   const { user, signInWithGoogle } = useAuth();
   const [submittedBooking, setSubmittedBooking] = useState<any>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -52,6 +52,7 @@ export default function Booking() {
     setIsSubmitting(true);
     try {
       const bookingData = {
+        location: location,
         customer: {
           name: formData.name,
           phone: formData.phone,
@@ -125,7 +126,14 @@ export default function Booking() {
                          <div key={item.id} className="flex justify-between items-center bg-white p-3 rounded-lg border border-gray-100 shadow-sm">
                            <div>
                              <p className="font-semibold text-gray-900 text-sm">{item.name}</p>
-                             <p className="text-xs text-yellow-600 font-bold">{formatPrice(item.price)}</p>
+                             <motion.p 
+                               key={item.price}
+                               initial={{ opacity: 0.5, scale: 0.95 }}
+                               animate={{ opacity: 1, scale: 1 }}
+                               className="text-xs text-yellow-600 font-bold"
+                             >
+                               {formatPrice(item.price)}
+                             </motion.p>
                            </div>
                            <button onClick={() => removeFromCart(item.id)} className="text-gray-400 hover:text-red-500 transition-colors">
                              <X className="w-4 h-4" />
@@ -160,7 +168,14 @@ export default function Booking() {
                     )}
                     <div className="flex justify-between items-center pt-3 border-t border-gray-200">
                       <span className="font-semibold text-gray-600 text-sm">Estimated Total:</span>
-                      <span className="text-xl font-black text-gray-900">₹{cartTotal.toLocaleString()}</span>
+                      <motion.span 
+                        key={cartTotal}
+                        initial={{ opacity: 0.5, y: -5 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="text-xl font-black text-gray-900"
+                      >
+                        ₹{cartTotal.toLocaleString()}
+                      </motion.span>
                     </div>
                   </div>
                 ) : (

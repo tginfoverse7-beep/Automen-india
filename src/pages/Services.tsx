@@ -412,7 +412,14 @@ export default function Services() {
                       <div key={item.id} className="flex items-center justify-between pb-6 border-b border-gray-100 last:border-0 last:pb-0">
                         <div className="flex-grow pr-4">
                           <h4 className="font-bold text-gray-900 mb-1">{item.name}</h4>
-                          <p className="text-sm text-yellow-600 font-semibold">{formatPrice(item.price)}</p>
+                          <motion.p 
+                            key={item.price}
+                            initial={{ opacity: 0.5, scale: 0.95 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            className="text-sm text-yellow-600 font-semibold"
+                          >
+                            {formatPrice(item.price)}
+                          </motion.p>
                         </div>
                         <div className="flex items-center space-x-4">
                           <button 
@@ -432,7 +439,14 @@ export default function Services() {
               <div className="p-6 border-t border-gray-100 bg-gray-50 rounded-b-none md:rounded-b-2xl">
                 <div className="flex justify-between items-center mb-6">
                   <span className="text-gray-600 font-medium">Estimated Total</span>
-                  <span className="text-2xl font-black text-gray-900">₹{cartTotal.toLocaleString()}</span>
+                  <motion.span 
+                    key={cartTotal}
+                    initial={{ opacity: 0.5, y: -5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="text-2xl font-black text-gray-900"
+                  >
+                    ₹{cartTotal.toLocaleString()}
+                  </motion.span>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-4">
                   <motion.button 

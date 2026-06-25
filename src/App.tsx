@@ -7,6 +7,7 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import { Toaster } from 'react-hot-toast';
 import Layout from './components/Layout';
+import PremiumLoadingScreen from './components/PremiumLoadingScreen';
 import Home from './pages/Home';
 import Services from './pages/Services';
 import About from './pages/About';
@@ -38,6 +39,7 @@ export default function App() {
   return (
     <AuthProvider>
       <StoreProvider>
+        <PremiumLoadingScreen />
         <BrowserRouter>
           <ScrollToTop />
           <Toaster 

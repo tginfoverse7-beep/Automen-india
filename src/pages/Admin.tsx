@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { collection, query, orderBy, onSnapshot, Timestamp, updateDoc, doc, deleteDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { Calendar, Car, Clock, Phone, Mail, User, ShieldCheck, ChevronDown, Trash2 } from 'lucide-react';
+import { Calendar, Car, Clock, Phone, Mail, User, ShieldCheck, ChevronDown, Trash2, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
@@ -11,8 +11,11 @@ interface Booking {
   id: string;
   createdAt: Timestamp;
   completedAt?: Timestamp;
+  statusUpdatedAt?: Timestamp | null;
+  autoDeleteAt?: Timestamp | null;
   status?: string;
   userId?: string | null;
+  location?: string;
   customer: {
     name: string;
     phone: string;
@@ -34,11 +37,29 @@ interface Booking {
   totalPrice: number;
 }
 
+const statuses = ['New Request', 'Confirmed', 'Working', 'Completed', 'Cancelled'];
+
 export default function Admin() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const { user } = useAuth();
+  
+  const [deleteConfirmBookingId, setDeleteConfirmBookingId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [loadingStatus, setLoadingStatus] = useState<string | null>(null);
+  const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsStatusDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   useEffect(() => {
     const q = query(collection(db, 'bookings'), orderBy('createdAt', 'desc'));
@@ -48,8 +69,17 @@ export default function Admin() {
       querySnapshot.forEach((document) => {
         const data = document.data() as Booking;
         
-        // Auto-delete completed bookings older than 7 days
-        if (data.status === 'Completed' && data.completedAt) {
+        // Auto-delete completed/cancelled bookings
+        if ((data.status === 'Completed' || data.status === 'Cancelled') && data.autoDeleteAt) {
+          const deleteTime = data.autoDeleteAt.toMillis();
+          if (now >= deleteTime) {
+            deleteDoc(doc(db, 'bookings', document.id)).catch(console.error);
+            return; // Skip adding to state
+          }
+        }
+        
+        // Legacy fallback
+        if (data.status === 'Completed' && data.completedAt && !data.autoDeleteAt) {
           const completedTime = data.completedAt.toMillis();
           if (now - completedTime > 7 * 24 * 60 * 60 * 1000) {
             deleteDoc(doc(db, 'bookings', document.id)).catch(console.error);
@@ -69,37 +99,67 @@ export default function Admin() {
     return () => unsubscribe();
   }, []);
 
+  const getDaysRemaining = (autoDeleteAt?: Timestamp | null) => {
+    if (!autoDeleteAt) return null;
+    const now = new Date().getTime();
+    const deleteTime = autoDeleteAt.toMillis();
+    const diff = deleteTime - now;
+    if (diff <= 0) return 0;
+    return Math.ceil(diff / (1000 * 60 * 60 * 24));
+  };
+
   const handleStatusChange = async (bookingId: string, newStatus: string) => {
+    setLoadingStatus(bookingId);
     try {
       const bookingRef = doc(db, 'bookings', bookingId);
       const updateData: any = { status: newStatus };
       if (newStatus === 'Completed') {
         updateData.completedAt = Timestamp.now();
       }
+      
+      if (newStatus === 'Completed' || newStatus === 'Cancelled') {
+        const now = new Date();
+        const deleteDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+        updateData.statusUpdatedAt = Timestamp.fromDate(now);
+        updateData.autoDeleteAt = Timestamp.fromDate(deleteDate);
+      } else {
+        updateData.statusUpdatedAt = null;
+        updateData.autoDeleteAt = null;
+      }
+
       await updateDoc(bookingRef, updateData);
-      toast.success(`Status updated to ${newStatus}`);
+      toast.success("Booking status updated successfully.");
       
       if (selectedBooking && selectedBooking.id === bookingId) {
         setSelectedBooking({ ...selectedBooking, status: newStatus, ...updateData });
       }
     } catch (error) {
       console.error("Error updating status:", error);
-      toast.error("Failed to update status");
+      toast.error("Failed to update status.");
+    } finally {
+      setLoadingStatus(null);
     }
   };
 
-  const handleDeleteBooking = async (bookingId: string) => {
-    if (window.confirm("Are you sure you want to delete this booking request?")) {
-      try {
-        await deleteDoc(doc(db, 'bookings', bookingId));
-        toast.success("Booking deleted successfully");
-        if (selectedBooking?.id === bookingId) {
-          setSelectedBooking(null);
-        }
-      } catch (error) {
-        console.error("Error deleting booking:", error);
-        toast.error("Failed to delete booking");
+  const handleDeleteBooking = (bookingId: string) => {
+    setDeleteConfirmBookingId(bookingId);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteConfirmBookingId) return;
+    setIsDeleting(true);
+    try {
+      await deleteDoc(doc(db, 'bookings', deleteConfirmBookingId));
+      toast.success("Booking deleted successfully");
+      if (selectedBooking?.id === deleteConfirmBookingId) {
+        setSelectedBooking(null);
       }
+    } catch (error) {
+      console.error("Error deleting booking:", error);
+      toast.error("Failed to delete booking");
+    } finally {
+      setIsDeleting(false);
+      setDeleteConfirmBookingId(null);
     }
   };
 
@@ -236,9 +296,16 @@ export default function Admin() {
                                   {booking.status || 'New Request'}
                                 </span>
                               </div>
-                              <div className="text-xs text-gray-400 font-medium flex items-center">
-                                <Clock className="w-3.5 h-3.5 mr-1" />
-                                {formatDate(booking.createdAt)}
+                              <div className="text-xs text-gray-400 font-medium flex flex-col gap-2 mt-2">
+                                <div className="flex items-center">
+                                  <Clock className="w-3.5 h-3.5 mr-1" />
+                                  {formatDate(booking.createdAt)}
+                                </div>
+                                {(booking.status === 'Completed' || booking.status === 'Cancelled') && booking.autoDeleteAt && (
+                                  <div className={`text-[10px] font-bold px-2 py-1 rounded w-fit flex items-center ${booking.status === 'Completed' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                                    {getDaysRemaining(booking.autoDeleteAt) === 0 ? '⏳ Deleting Soon' : `⏳ Auto Delete In: ${getDaysRemaining(booking.autoDeleteAt)} Days`}
+                                  </div>
+                                )}
                               </div>
                             </button>
                           ))}
@@ -282,6 +349,19 @@ export default function Admin() {
                           <Clock className="w-4 h-4 mr-1" />
                           {formatDate(selectedBooking.createdAt)}
                         </div>
+                        {(selectedBooking.status === 'Completed' || selectedBooking.status === 'Cancelled') && selectedBooking.autoDeleteAt && (
+                          <div className="mt-4 space-y-1.5">
+                            <div className="text-xs font-bold text-gray-500">
+                              Status Updated: {selectedBooking.statusUpdatedAt ? formatDate(selectedBooking.statusUpdatedAt) : 'N/A'}
+                            </div>
+                            <div className="text-xs font-bold text-gray-500">
+                              🗑 Auto Delete Date: {formatDate(selectedBooking.autoDeleteAt)}
+                            </div>
+                            <div className={`mt-2 text-xs font-bold px-3 py-1.5 rounded-full w-fit inline-flex items-center ${selectedBooking.status === 'Completed' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                              {getDaysRemaining(selectedBooking.autoDeleteAt) === 0 ? '⏳ Deleting Soon' : `⏳ Auto Delete In: ${getDaysRemaining(selectedBooking.autoDeleteAt)} Days`}
+                            </div>
+                          </div>
+                        )}
                       </div>
                       <div className="flex flex-col gap-2 items-end">
                         <div className="text-right flex flex-col items-end">
@@ -297,19 +377,37 @@ export default function Admin() {
                             </button>
                           </div>
                         </div>
-                        <div className="relative">
-                          <select 
-                            value={selectedBooking.status || 'New Request'}
-                            onChange={(e) => handleStatusChange(selectedBooking.id, e.target.value)}
-                            className={`appearance-none font-bold text-sm border rounded-lg pl-3 pr-8 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500 cursor-pointer ${getStatusColor(selectedBooking.status)}`}
+                        <div className="relative" ref={dropdownRef}>
+                          <button 
+                            onClick={() => setIsStatusDropdownOpen(!isStatusDropdownOpen)}
+                            className={`appearance-none font-bold text-sm border rounded-lg pl-4 pr-10 py-2.5 focus:outline-none focus:ring-2 focus:ring-yellow-500 cursor-pointer flex items-center justify-between w-40 ${getStatusColor(selectedBooking.status)}`}
+                            disabled={loadingStatus === selectedBooking.id}
                           >
-                            <option value="New Request">New Request</option>
-                            <option value="Confirmed">Confirmed</option>
-                            <option value="Working">Working</option>
-                            <option value="Completed">Completed</option>
-                            <option value="Cancelled">Cancelled</option>
-                          </select>
-                          <ChevronDown className="w-4 h-4 absolute right-2.5 top-2.5 opacity-50 pointer-events-none" />
+                            {loadingStatus === selectedBooking.id ? 'Updating...' : (selectedBooking.status || 'New Request')}
+                            <ChevronDown className="w-4 h-4 ml-2 opacity-50 pointer-events-none absolute right-3" />
+                          </button>
+                          
+                          {isStatusDropdownOpen && (
+                            <div className="absolute top-full mt-2 right-0 w-48 bg-white border border-gray-100 rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+                              {statuses.map(status => (
+                                <button
+                                  key={status}
+                                  onClick={() => {
+                                    handleStatusChange(selectedBooking.id, status);
+                                    setIsStatusDropdownOpen(false);
+                                  }}
+                                  disabled={loadingStatus === selectedBooking.id}
+                                  className={`w-full text-left px-4 py-2.5 text-sm font-bold transition-colors ${
+                                    (selectedBooking.status || 'New Request') === status 
+                                      ? 'bg-yellow-50 text-yellow-700' 
+                                      : 'text-gray-700 hover:bg-gray-50'
+                                  }`}
+                                >
+                                  {status}
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -340,6 +438,14 @@ export default function Admin() {
                                 <Mail className="w-3.5 h-3.5 mr-1" /> Email
                               </span>
                               <span className="font-bold text-gray-900 text-base">{selectedBooking.customer.email}</span>
+                            </div>
+                          )}
+                          {selectedBooking.location && (
+                            <div className="bg-yellow-50 p-3 rounded-lg border border-yellow-100">
+                              <span className="text-yellow-700 font-bold block mb-1 flex items-center">
+                                <MapPin className="w-3.5 h-3.5 mr-1" /> Location
+                              </span>
+                              <span className="font-bold text-gray-900 text-base">{selectedBooking.location}</span>
                             </div>
                           )}
                         </div>
@@ -413,6 +519,32 @@ export default function Admin() {
           </div>
         )}
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {deleteConfirmBookingId && (
+        <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl animate-in zoom-in-95 duration-200">
+            <h3 className="text-xl font-black text-gray-900 mb-2">Delete Booking?</h3>
+            <p className="text-gray-600 text-sm mb-6">Are you sure you want to delete this booking? This action cannot be undone.</p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setDeleteConfirmBookingId(null)}
+                disabled={isDeleting}
+                className="px-4 py-2.5 text-sm font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmDelete}
+                disabled={isDeleting}
+                className="px-4 py-2.5 text-sm font-bold text-white bg-red-500 hover:bg-red-600 rounded-xl transition-colors disabled:opacity-50 flex items-center"
+              >
+                {isDeleting ? 'Deleting...' : 'Confirm Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

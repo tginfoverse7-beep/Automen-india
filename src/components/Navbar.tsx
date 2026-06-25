@@ -60,14 +60,14 @@ export default function Navbar() {
             <div className="relative z-[60]">
               <button 
                 onClick={() => setIsLocOpen(!isLocOpen)}
-                className={`flex items-center space-x-1 px-2 py-1.5 rounded-md transition-colors border ${isDarkForeground ? 'hover:bg-gray-50 border-gray-100' : 'hover:bg-white/10 border-white/20'}`}
+                className={`flex items-center space-x-1.5 px-3 py-2 rounded-lg transition-all shadow-sm border ${isDarkForeground ? 'bg-white hover:bg-gray-50 border-gray-200' : 'bg-white/10 hover:bg-white/20 border-white/30 backdrop-blur-md'}`}
               >
                 <MapPin className="w-4 h-4 text-yellow-500" />
-                <span className={`text-sm font-semibold hidden sm:block ${isDarkForeground ? 'text-gray-900' : 'text-white'}`}>{location}</span>
-                <span className={`text-sm font-semibold sm:hidden ${isDarkForeground ? 'text-gray-900' : 'text-white'}`}>
+                <span className={`text-sm font-bold tracking-wide hidden sm:block ${isDarkForeground ? 'text-gray-900' : 'text-white'}`}>{location}</span>
+                <span className={`text-sm font-bold tracking-wide sm:hidden ${isDarkForeground ? 'text-gray-900' : 'text-white'}`}>
                   {location.split(' ')[0]}
                 </span>
-                <ChevronDown className={`w-4 h-4 ${isDarkForeground ? 'text-gray-500' : 'text-gray-300'}`} />
+                <ChevronDown className={`w-4 h-4 ${isDarkForeground ? 'text-gray-500' : 'text-gray-200'}`} />
               </button>
               
               {isLocOpen && (

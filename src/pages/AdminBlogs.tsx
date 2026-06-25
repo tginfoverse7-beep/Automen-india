@@ -36,11 +36,8 @@ export default function AdminBlogs() {
   const [status, setStatus] = useState<'published' | 'draft'>('published');
   const [seoTitle, setSeoTitle] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string>('');
+  const [imageUrlInput, setImageUrlInput] = useState<string>('');
   const [isSaving, setIsSaving] = useState(false);
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const q = query(collection(db, 'blogs'), orderBy('createdAt', 'desc'));
@@ -68,8 +65,7 @@ export default function AdminBlogs() {
     setStatus('published');
     setSeoTitle('');
     setSeoDescription('');
-    setImageFile(null);
-    setImagePreview('');
+    setImageUrlInput('');
     setEditingBlog(null);
   };
 
@@ -87,8 +83,7 @@ export default function AdminBlogs() {
     setStatus(blog.status);
     setSeoTitle(blog.seoTitle || '');
     setSeoDescription(blog.seoDescription || '');
-    setImagePreview(blog.imageUrl);
-    setImageFile(null);
+    setImageUrlInput(blog.imageUrl);
     setIsModalOpen(true);
   };
 
@@ -97,95 +92,9 @@ export default function AdminBlogs() {
     resetForm();
   };
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      
-      // Validate file type
-      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-      if (!allowedTypes.includes(file.type)) {
-        toast.error('Invalid file type. Please use JPG, PNG, or WEBP.');
-        return;
-      }
-      
-      // Validate file size (5MB limit)
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error('File size must be less than 5MB');
-        return;
-      }
-      
-      setImageFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-// We use Base64 compression since the default AI Studio environment doesn't always have valid Firebase Storage configured.
-  const compressImage = (file: File, dataUrlFallback?: string): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const processDataUrl = (dataUrl: string) => {
-        const img = new Image();
-        img.src = dataUrl;
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const MAX_SIZE = 800;
-          let width = img.width;
-          let height = img.height;
-          
-          if (width > height) {
-            if (width > MAX_SIZE) {
-              height *= MAX_SIZE / width;
-              width = MAX_SIZE;
-            }
-          } else {
-            if (height > MAX_SIZE) {
-              width *= MAX_SIZE / height;
-              height = MAX_SIZE;
-            }
-          }
-          
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx?.drawImage(img, 0, 0, width, height);
-          
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.6);
-          resolve(compressedDataUrl);
-        };
-        img.onerror = () => {
-          console.warn("Could not compress blog image, using original dataUrl");
-          resolve(dataUrl);
-        };
-      };
-
-      if (dataUrlFallback && dataUrlFallback.startsWith('data:')) {
-        processDataUrl(dataUrlFallback);
-      } else {
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          if (event.target?.result) {
-            processDataUrl(event.target.result as string);
-          } else {
-            reject(new Error('FileReader resulted in empty output'));
-          }
-        };
-        reader.onerror = () => {
-          reject(new Error('Failed to read image file'));
-        };
-        try {
-          reader.readAsDataURL(file);
-        } catch (e: any) {
-          reject(new Error('Exception calling readAsDataURL: ' + e.message));
-        }
-      }
-    });
-  };
-
-  const deleteOldImage = async (url: string) => {
-    // Left empty for compatibility.
+  const handleImageUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const url = e.target.value;
+    setImageUrlInput(url);
   };
 
   const saveBlog = async (e: React.FormEvent) => {
@@ -196,19 +105,42 @@ export default function AdminBlogs() {
       return;
     }
 
-    if (!editingBlog && !imageFile) {
-      toast.error('Please select a featured image');
+    if (!editingBlog && !imageUrlInput) {
+      toast.error('Please enter a featured image URL');
+      return;
+    }
+
+    if (imageUrlInput && !imageUrlInput.match(/\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i) && !imageUrlInput.startsWith('data:')) {
+      toast.error('URL must point to a valid image (.jpg, .jpeg, .png, .webp, .gif)');
       return;
     }
 
     setIsSaving(true);
-    let imageUrl = editingBlog?.imageUrl || '';
+
+    if (imageUrlInput) {
+      try {
+        const isValid = await new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(true);
+          img.onerror = () => resolve(false);
+          img.src = imageUrlInput;
+        });
+
+        if (!isValid) {
+          toast.error('Invalid image URL or image could not be loaded');
+          setIsSaving(false);
+          return;
+        }
+      } catch (err) {
+        toast.error('Error validating image');
+        setIsSaving(false);
+        return;
+      }
+    }
+
+    let imageUrl = imageUrlInput || editingBlog?.imageUrl || '';
 
     try {
-      if (imageFile) {
-        imageUrl = await compressImage(imageFile, imagePreview);
-      }
-
       const blogId = editingBlog ? editingBlog.id : doc(collection(db, 'blogs')).id;
       const now = Date.now();
       
@@ -253,9 +185,9 @@ export default function AdminBlogs() {
       await deleteDoc(doc(db, 'blogs', isDeleting));
       
       // Try to delete image
-      if (blogToDelete?.imageUrl) {
-        await deleteOldImage(blogToDelete.imageUrl);
-      }
+      // if (blogToDelete?.imageUrl) {
+      //   await deleteOldImage(blogToDelete.imageUrl);
+      // }
       
       toast.success('Blog deleted successfully');
     } catch (error) {
@@ -332,7 +264,14 @@ export default function AdminBlogs() {
                       <tr key={blog.id} className="hover:bg-gray-50/50 transition-colors group">
                         <td className="p-4">
                           <div className="w-16 h-12 bg-gray-100 rounded overflow-hidden">
-                            <img src={blog.imageUrl} alt={blog.title} className="w-full h-full object-cover" />
+                            <img 
+                              src={blog.imageUrl} 
+                              alt={blog.title} 
+                              className="w-full h-full object-cover" 
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop';
+                              }}
+                            />
                           </div>
                         </td>
                         <td className="p-4">
@@ -504,30 +443,39 @@ export default function AdminBlogs() {
                      </div>
 
                      <div className="space-y-4">
-                        {/* Image Upload */}
+                        {/* Image URL Input */}
                         <div>
-                          <label className="block text-sm font-bold text-gray-700 mb-1">Featured Image {editingBlog ? '' : '*'}</label>
-                          <div 
-                             onClick={() => fileInputRef.current?.click()}
-                             className="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center cursor-pointer hover:bg-gray-50 hover:border-yellow-500 transition-colors group relative overflow-hidden h-[180px] flex items-center justify-center flex-col"
-                          >
-                             {imagePreview ? (
-                               <img src={imagePreview} alt="Preview" className="absolute inset-0 w-full h-full object-cover" />
-                             ) : (
-                               <>
-                                 <Upload className="w-8 h-8 text-gray-400 group-hover:text-yellow-500 mb-2 transition-colors" />
-                                 <span className="text-sm font-medium text-gray-600 mb-1">Click to upload image</span>
-                                 <span className="text-xs text-gray-400">JPG, PNG, WEBP (Max 5MB)</span>
-                               </>
-                             )}
-                          </div>
-                          <input 
-                             type="file" 
-                             ref={fileInputRef} 
-                             onChange={handleImageChange} 
-                             accept="image/jpeg,image/png,image/webp" 
-                             className="hidden" 
+                          <label className="block text-sm font-bold text-gray-700 mb-1">Featured Image URL {editingBlog ? '' : '*'}</label>
+                          <input
+                            type="url"
+                            value={imageUrlInput}
+                            onChange={(e) => {
+                               handleImageUrlChange(e);
+                               (e.target.parentElement?.querySelector('img') as HTMLImageElement)?.classList.remove('hidden');
+                            }}
+                            placeholder="https://example.com/image.jpg"
+                            className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition-all mb-4"
                           />
+                          <div className="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center group relative overflow-hidden h-[180px] flex items-center justify-center flex-col bg-gray-50">
+                             {imageUrlInput ? (
+                               <img 
+                                 src={imageUrlInput} 
+                                 alt="Preview" 
+                                 className="absolute inset-0 w-full h-full object-cover z-10" 
+                                 onError={(e) => {
+                                   (e.target as HTMLImageElement).classList.add('hidden');
+                                 }}
+                                 onLoad={(e) => {
+                                   (e.target as HTMLImageElement).classList.remove('hidden');
+                                 }}
+                               />
+                             ) : null}
+                             <div className="flex flex-col items-center justify-center z-0 relative">
+                               <ImageIcon className="w-8 h-8 text-gray-400 mb-2 transition-colors" />
+                               <span className="text-sm font-medium text-gray-600 mb-1">Invalid or Missing Image</span>
+                               <span className="text-xs text-gray-400">Provide a valid image URL</span>
+                             </div>
+                          </div>
                         </div>
                         
                         {/* SEO Overrides */}

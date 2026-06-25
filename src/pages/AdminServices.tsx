@@ -1,15 +1,17 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { db } from '../lib/firebase';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { dbServices } from '../lib/services';
 import toast from 'react-hot-toast';
-import { Save, Image as ImageIcon, Check, ArrowLeft } from 'lucide-react';
+import { Save, Image as ImageIcon, Check, ArrowLeft, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function AdminServices() {
   const [images, setImages] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [editingService, setEditingService] = useState<string | null>(null);
+  const [tempUrl, setTempUrl] = useState('');
 
   useEffect(() => {
     fetchSettings();
@@ -30,97 +32,12 @@ export default function AdminServices() {
     }
   };
 
-  const compressImage = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const dataUrl = event.target?.result as string;
-        if (!dataUrl) {
-          reject(new Error('Failed to read file data'));
-          return;
-        }
-
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const MAX_SIZE = 800; // Services are usually small cards
-          let width = img.width;
-          let height = img.height;
-          
-          if (width > height) {
-            if (width > MAX_SIZE) {
-              height *= MAX_SIZE / width;
-              width = MAX_SIZE;
-            }
-          } else {
-            if (height > MAX_SIZE) {
-              width *= MAX_SIZE / height;
-              height = MAX_SIZE;
-            }
-          }
-          
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx?.drawImage(img, 0, 0, width, height);
-          
-          resolve(canvas.toDataURL('image/jpeg', 0.6));
-        };
-        
-        img.onerror = () => {
-          // If canvas compression fails (e.g. CSP issues or unsupported format), fallback to raw data URL
-          console.warn("Could not compress image, using original file instead.");
-          resolve(dataUrl);
-        };
-        
-        img.src = dataUrl;
-      };
-      
-      reader.onerror = () => {
-        reject(new Error('Failed to read image file'));
-      };
-      
-      try {
-        reader.readAsDataURL(file);
-      } catch (e) {
-        reject(e);
-      }
-    });
-  };
-
-  const handleImageUpload = async (serviceId: string, file: File) => {
-    if (!file.type.match(/^image\/(jpeg|png|webp|jpg)$/)) {
-      toast.error('Invalid file type');
-      return;
-    }
-    
-    // Size check > 5MB
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image is too large. Max 5MB.');
-      return;
-    }
-    
-    const toastId = toast.loading('Processing image...');
-    
-    try {
-      const compressedDataUrl = await compressImage(file);
-      setImages(prev => ({
-        ...prev,
-        [serviceId]: compressedDataUrl
-      }));
-      toast.success('Image ready to save', { id: toastId });
-    } catch (err: any) {
-      toast.error('Failed to process image', { id: toastId });
-      console.error(err);
-    }
-  };
-
-  const handleSave = async () => {
+  const handleSave = async (updatedImages: Record<string, string> = images) => {
     setSaving(true);
     try {
       const docRef = doc(db, 'settings', 'services');
       await setDoc(docRef, {
-        images,
+        images: updatedImages,
         updatedAt: serverTimestamp()
       }, { merge: true });
       
@@ -130,6 +47,54 @@ export default function AdminServices() {
       toast.error('Failed to save settings');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const openEditModal = (serviceId: string) => {
+    setEditingService(serviceId);
+    setTempUrl(images[serviceId] || dbServices.find(s => s.id === serviceId)?.image || '');
+  };
+
+  const closeEditModal = () => {
+    setEditingService(null);
+    setTempUrl('');
+  };
+
+  const confirmImageChange = async () => {
+    if (tempUrl) {
+      if (!tempUrl.match(/\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i) && !tempUrl.startsWith('data:')) {
+        toast.error('URL must point to a valid image (.jpg, .jpeg, .png, .webp, .gif)');
+        return;
+      }
+
+      const toastId = toast.loading('Validating image...');
+      try {
+        const isValid = await new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(true);
+          img.onerror = () => resolve(false);
+          img.src = tempUrl;
+        });
+
+        if (!isValid) {
+          toast.error('Invalid image URL or image could not be loaded', { id: toastId });
+          return;
+        }
+        toast.dismiss(toastId);
+      } catch (err) {
+        toast.error('Error validating image', { id: toastId });
+        return;
+      }
+    }
+
+    if (editingService) {
+      const newImages = {
+        ...images,
+        [editingService]: tempUrl
+      };
+      setImages(newImages);
+      handleSave(newImages); // auto save to firestore
+      closeEditModal();
     }
   };
 
@@ -154,15 +119,6 @@ export default function AdminServices() {
               </h1>
               <p className="text-sm text-gray-500 font-medium mt-1">Manage global service images shown to customers</p>
             </div>
-            
-            <button
-              onClick={handleSave}
-              disabled={saving}
-              className="w-full md:w-auto flex items-center justify-center px-6 py-3 bg-yellow-500 text-black hover:bg-yellow-400 disabled:bg-gray-200 disabled:text-gray-400 rounded-lg font-bold transition-all shadow-sm"
-            >
-              <Save className="w-5 h-5 mr-2" />
-              {saving ? 'Saving...' : 'Save Settings'}
-            </button>
           </div>
 
           <div className="p-6 md:p-8">
@@ -180,46 +136,30 @@ export default function AdminServices() {
                         src={images[service.id] || service.image} 
                         alt={service.name} 
                         className="w-full h-full object-cover"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop';
+                        }}
                       />
-                      
-                      <div className="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 group">
-                         <label className="cursor-pointer bg-white text-gray-900 font-bold px-4 py-2 rounded-lg flex items-center shadow-lg hover:scale-105 transition-transform">
-                            <ImageIcon className="w-4 h-4 mr-2" /> Change Image
-                            <input 
-                              type="file" 
-                              className="hidden" 
-                              accept="image/jpeg, image/png, image/webp"
-                              onChange={(e) => {
-                                if (e.target.files?.[0]) {
-                                  handleImageUpload(service.id, e.target.files[0]);
-                                }
-                              }}
-                            />
-                         </label>
-                         {images[service.id] && (
-                           <button
-                             onClick={() => {
-                               setImages(prev => {
-                                 const next = { ...prev };
-                                 delete next[service.id];
-                                 return next;
-                               });
-                             }}
-                             className="bg-red-500 text-white font-bold px-4 py-2 rounded-lg flex items-center shadow-lg hover:scale-105 transition-transform"
-                           >
-                             Remove Override
-                           </button>
-                         )}
-                      </div>
                     </div>
-                    <div className="p-4 flex-1 flex flex-col">
+                    <div className="p-4 flex-1 flex flex-col border-t border-gray-100">
                       <div className="text-[10px] font-bold text-gray-400 uppercase mb-1">{service.category}</div>
-                      <h3 className="font-bold text-gray-900 text-sm leading-snug mb-1">{service.name}</h3>
-                      {images[service.id] && (
-                        <div className="mt-auto pt-3 text-xs font-bold text-green-600 flex items-center">
-                           <Check className="w-3.5 h-3.5 mr-1 stroke-[3]" /> Override Ready
-                        </div>
-                      )}
+                      <h3 className="font-bold text-gray-900 text-sm leading-snug mb-3">{service.name}</h3>
+                      
+                      <div className="mt-auto flex flex-col gap-2">
+                        <button
+                          onClick={() => openEditModal(service.id)}
+                          className="w-full flex items-center justify-center px-4 py-2 bg-yellow-50 text-yellow-700 hover:bg-yellow-100 rounded-lg text-sm font-bold transition-colors"
+                        >
+                          <ImageIcon className="w-4 h-4 mr-2" />
+                          Change Image URL
+                        </button>
+
+                        {images[service.id] && (
+                          <div className="text-xs font-bold text-green-600 flex items-center justify-center mt-1">
+                             <Check className="w-3.5 h-3.5 mr-1 stroke-[3]" /> Override Active
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -228,6 +168,82 @@ export default function AdminServices() {
           </div>
         </div>
       </div>
+
+      {/* Edit Modal */}
+      {editingService && (
+        <div 
+          className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
+          onClick={closeEditModal}
+        >
+          <div 
+            className="bg-white rounded-xl p-6 w-full max-w-md shadow-2xl flex flex-col gap-4 animate-in fade-in zoom-in duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-black text-gray-900 flex items-center gap-2">
+                <ImageIcon className="w-5 h-5 text-yellow-500" />
+                Update Image URL
+              </h3>
+              <button 
+                onClick={closeEditModal}
+                className="text-gray-400 hover:text-gray-900 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="w-full h-40 bg-gray-100 rounded-lg overflow-hidden relative">
+              {tempUrl ? (
+                <img 
+                  src={tempUrl} 
+                  alt="Preview" 
+                  className="absolute inset-0 w-full h-full object-cover z-10"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).classList.add('hidden');
+                  }}
+                  onLoad={(e) => {
+                    (e.target as HTMLImageElement).classList.remove('hidden');
+                  }}
+                />
+              ) : null}
+              <div className="flex flex-col items-center justify-center w-full h-full bg-gray-50 z-0 relative">
+                <ImageIcon className="w-8 h-8 text-gray-400 mb-2" />
+                <span className="text-xs text-gray-500 font-medium">Invalid or missing image URL</span>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Image URL</label>
+              <input 
+                type="url" 
+                value={tempUrl}
+                onChange={(e) => {
+                  setTempUrl(e.target.value);
+                  (e.target.parentElement?.parentElement?.querySelector('img') as HTMLImageElement)?.classList.remove('hidden');
+                }}
+                placeholder="https://..."
+                className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 font-mono text-sm"
+              />
+            </div>
+            
+            <div className="flex gap-3 justify-end mt-2">
+              <button 
+                onClick={closeEditModal}
+                className="px-4 py-2 text-sm font-bold text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                Cancel
+              </button>
+              <button 
+                onClick={confirmImageChange}
+                disabled={saving || !tempUrl}
+                className="px-5 py-2 text-sm font-bold bg-yellow-500 hover:bg-yellow-400 text-black rounded-lg transition-colors shadow-sm disabled:opacity-50 flex items-center"
+              >
+                {saving ? 'Saving...' : 'Save'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
