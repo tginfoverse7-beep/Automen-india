@@ -60,12 +60,12 @@ export default function PremiumLoadingScreen() {
           </div>
 
           <div className="relative z-10 flex flex-col items-center">
-            {/* Text Logo with Glow */}
+            {/* Logo with Glow */}
             <motion.div
               initial={{ opacity: 0, y: 20, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-              className="relative mb-8 px-4"
+              className="relative mb-8"
             >
               {/* Ambient Pulse Glow */}
               <motion.div
@@ -73,9 +73,16 @@ export default function PremiumLoadingScreen() {
                 transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
                 className="absolute inset-0 bg-yellow-400 rounded-full blur-3xl opacity-30"
               />
-              <span className="relative z-10 text-5xl sm:text-6xl font-black tracking-[0.1em] text-gray-900 drop-shadow-sm">
-                AUTOMEN
-              </span>
+              <div className="flex items-center text-5xl sm:text-6xl font-black tracking-tight text-gray-900 relative z-10 drop-shadow-sm">
+                <svg width="66" height="36" viewBox="0 0 44 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="mr-3 mt-1.5">
+                  <g transform="skewX(-20)">
+                    <rect x="10" y="0" width="30" height="6" fill="#FFC000"/>
+                    <rect x="10" y="9" width="30" height="6" fill="#FFC000"/>
+                    <rect x="10" y="18" width="30" height="6" fill="#FFC000"/>
+                  </g>
+                </svg>
+                Automen
+              </div>
             </motion.div>
 
             {/* Loading Bar Container */}
