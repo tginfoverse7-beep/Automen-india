@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { db } from '../lib/firebase';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot, setDoc, deleteField } from 'firebase/firestore';
 import { Image as ImageIcon, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -58,38 +58,42 @@ export default function EditableImage({
   }, [imageId, defaultImage, collectionName, documentName, objectKey]);
 
   const handleUrlSave = async () => {
-    if (!tempUrl) return;
+    const isRemoving = !tempUrl;
 
-    if (!tempUrl.match(/\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i) && !tempUrl.startsWith('data:')) {
+    if (!isRemoving && !tempUrl.match(/\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i) && !tempUrl.startsWith('data:')) {
       toast.error('URL must point to a valid image (.jpg, .jpeg, .png, .webp, .gif)');
       return;
     }
 
     setUploading(true);
-    const toastId = toast.loading('Validating and saving image...');
+    const toastId = toast.loading(isRemoving ? 'Removing image URL...' : 'Validating and saving image...');
     
     try {
-      const isValid = await new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => resolve(true);
-        img.onerror = () => resolve(false);
-        img.src = tempUrl;
-      });
+      if (!isRemoving) {
+        const isValid = await new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(true);
+          img.onerror = () => resolve(false);
+          img.src = tempUrl;
+        });
 
-      if (!isValid) {
-        toast.error('Invalid image URL or image could not be loaded', { id: toastId });
-        setUploading(false);
-        return;
+        if (!isValid) {
+          toast.error('Invalid image URL or image could not be loaded', { id: toastId });
+          setUploading(false);
+          return;
+        }
       }
 
       const docRef = doc(db, collectionName, documentName);
+      const val = isRemoving ? deleteField() : tempUrl;
+
       if (objectKey) {
-        await setDoc(docRef, { [objectKey]: { [imageId]: tempUrl } }, { merge: true });
+        await setDoc(docRef, { [objectKey]: { [imageId]: val } }, { merge: true });
       } else {
-        await setDoc(docRef, { [imageId]: tempUrl }, { merge: true });
+        await setDoc(docRef, { [imageId]: val }, { merge: true });
       }
       
-      toast.success('Image updated successfully!', { id: toastId });
+      toast.success(isRemoving ? 'Image URL removed successfully.' : 'Image updated successfully!', { id: toastId });
       setIsEditing(false);
     } catch (error) {
       console.error(error);
@@ -190,20 +194,30 @@ export default function EditableImage({
               />
             </div>
             
-            <div className="flex gap-3 justify-end mt-2">
-              <button 
-                onClick={() => setIsEditing(false)}
-                className="px-4 py-2 text-sm font-bold text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+            <div className="flex items-center justify-between mt-2">
+              <button
+                onClick={() => {
+                  setTempUrl('');
+                }}
+                className="px-4 py-2 text-sm font-bold text-red-600 hover:bg-red-50 rounded-lg transition-colors"
               >
-                Cancel
+                Remove URL
               </button>
-              <button 
-                onClick={handleUrlSave}
-                disabled={uploading || !tempUrl}
-                className="px-5 py-2 text-sm font-bold bg-yellow-500 hover:bg-yellow-400 text-black rounded-lg transition-colors shadow-sm disabled:opacity-50"
-              >
-                Save URL
-              </button>
+              <div className="flex gap-3">
+                <button 
+                  onClick={() => setIsEditing(false)}
+                  className="px-4 py-2 text-sm font-bold text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                >
+                  Cancel
+                </button>
+                <button 
+                  onClick={handleUrlSave}
+                  disabled={uploading}
+                  className="px-5 py-2 text-sm font-bold bg-yellow-500 hover:bg-yellow-400 text-black rounded-lg transition-colors shadow-sm disabled:opacity-50"
+                >
+                  Save
+                </button>
+              </div>
             </div>
           </div>
         </div>

@@ -88,13 +88,35 @@ export default function AdminServices() {
     }
 
     if (editingService) {
-      const newImages = {
-        ...images,
-        [editingService]: tempUrl
-      };
+      const isRemoving = !tempUrl;
+      const newImages = { ...images };
+      
+      if (isRemoving) {
+        delete newImages[editingService];
+      } else {
+        newImages[editingService] = tempUrl;
+      }
+
+      const previousImages = { ...images };
       setImages(newImages);
-      handleSave(newImages); // auto save to firestore
-      closeEditModal();
+      setSaving(true);
+
+      try {
+        const docRef = doc(db, 'settings', 'services');
+        await setDoc(docRef, {
+          images: newImages,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        
+        toast.success(isRemoving ? 'Image URL removed successfully.' : 'Service settings saved successfully');
+        closeEditModal();
+      } catch (error) {
+        console.error('Error saving settings:', error);
+        setImages(previousImages);
+        toast.error('Failed to save settings');
+      } finally {
+        setSaving(false);
+      }
     }
   };
 
@@ -226,20 +248,28 @@ export default function AdminServices() {
               />
             </div>
             
-            <div className="flex gap-3 justify-end mt-2">
-              <button 
-                onClick={closeEditModal}
-                className="px-4 py-2 text-sm font-bold text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+            <div className="flex items-center justify-between mt-2">
+              <button
+                onClick={() => setTempUrl('')}
+                className="px-4 py-2 text-sm font-bold text-red-600 hover:bg-red-50 rounded-lg transition-colors"
               >
-                Cancel
+                Remove URL
               </button>
-              <button 
-                onClick={confirmImageChange}
-                disabled={saving || !tempUrl}
-                className="px-5 py-2 text-sm font-bold bg-yellow-500 hover:bg-yellow-400 text-black rounded-lg transition-colors shadow-sm disabled:opacity-50 flex items-center"
-              >
-                {saving ? 'Saving...' : 'Save'}
-              </button>
+              <div className="flex gap-3">
+                <button 
+                  onClick={closeEditModal}
+                  className="px-4 py-2 text-sm font-bold text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                >
+                  Cancel
+                </button>
+                <button 
+                  onClick={confirmImageChange}
+                  disabled={saving}
+                  className="px-5 py-2 text-sm font-bold bg-yellow-500 hover:bg-yellow-400 text-black rounded-lg transition-colors shadow-sm disabled:opacity-50 flex items-center"
+                >
+                  {saving ? 'Saving...' : 'Save'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
