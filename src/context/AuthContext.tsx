@@ -24,7 +24,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       let adminStatus = false;
       if (user && user.email) {
         const adminEmailsStr = import.meta.env.VITE_ADMIN_EMAILS || '';
-        const allowedAdmins = adminEmailsStr.split(',').map((email: string) => email.trim().toLowerCase());
+        const allowedAdmins = adminEmailsStr
+          .split(',')
+          .map((email: string) => email.trim().toLowerCase())
+          .filter(Boolean);
+          
         if (allowedAdmins.includes(user.email.toLowerCase())) {
           adminStatus = true;
         }

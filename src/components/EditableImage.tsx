@@ -26,8 +26,7 @@ export default function EditableImage({
   documentName = 'media',
   objectKey = ''
 }: EditableImageProps) {
-  const { user } = useAuth();
-  const isAdmin = user?.email === 'tg.infoverse7@gmail.com';
+  const { isAdmin } = useAuth();
   
   const [image, setImage] = useState(defaultImage);
   const [uploading, setUploading] = useState(false);
